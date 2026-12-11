@@ -38,12 +38,12 @@ Rs per 1,000 questions =
 
 ### Results
 
-No live comparison has been run yet, so token, latency, cost, and quality cells remain pending. Set `GROQ_API_KEY` in the ignored local `.env` and run `npm run compare`. It writes provider-measured result JSON per version and `eval/scoring.csv`. Mark each of the 15 answers good or bad against `eval/expected.md` before filling the final quality column.
+The comparison ran against all 15 questions using provider-reported usage. The actual benchmark spend was $0.007867 USD, below the $1.00 cap. Baseline and optimized answers are saved in `eval/results_baseline.json` and `eval/results_mine.json`; hand-score each against `eval/expected.md` in `eval/scoring.csv` before finalizing the quality column.
 
 | Version | Avg input tokens | Avg output tokens | Est. cost / 1,000 questions (Rs) | Avg latency (s) | Good answers |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline (`openai/gpt-oss-120b`) | pending | pending | pending | pending | pending manual score / 15 |
-| Mine (`openai/gpt-oss-20b`; handoff routes may skip) | pending | pending | pending | pending | pending manual score / 15 |
+| Baseline (`openai/gpt-oss-120b`) | 1,259.2 | 89.1 | 44.3994 | 3.917 | pending manual score / 15 |
+| Mine (`openai/gpt-oss-20b`; handoff routes may skip) | 179.0 | 42.4 | 4.2375 | 0.261 | pending manual score / 15 |
 
 ## Part A: product page
 
@@ -59,7 +59,7 @@ If MongoDB is absent or unreachable, the web app clearly logs that it has fallen
 
 ### Would search still be fast with 1 lakh orders?
 
-There are no timing or execution-plan numbers here yet because no Atlas connection string was configured for the run. `npm run bench:mongo` creates a temporary 100,000-order collection, builds the three lookup indexes, prints each actual winning stage and execution statistics, then drops the temporary collection. Treat the results as pending until that command runs against MongoDB.
+Atlas benchmark: inserted 100,000 synthetic orders across 50,000 repeat customers, with two orders each. MongoDB reported index scans for all three lookups: phone 2 ms (2 documents and 2 keys examined; 2 returned), order ID 1 ms (1/1/1), and AWB 3 ms (1/1/1). This is a single executionStats sample on the current Atlas cluster, not a latency guarantee. The script drops its temporary collection; a follow-up check found no `bench_orders_*` collections. Rerun `npm run bench:mongo` to measure your own cluster and conditions.
 
 ## UAE follow-on
 
@@ -67,7 +67,7 @@ For a second country, I would keep the product content shared but add locale-spe
 
 ## If I had another week
 
-Next I would hand-score the 15-question comparison and tune retrieval from the misses. Then I would run the 100k MongoDB explain benchmark, add pagination and access auditing to the support console, and expand keyboard, screen-reader, and cross-browser checks. Before a store launch, I would connect the product page to a staging checkout and verify the offer is enforced server-side.
+Next I would hand-score the 15-question comparison against `eval/expected.md` and tune retrieval from any misses. I ran the 100k MongoDB explain benchmark on Atlas; the next infrastructure step would be pagination and access auditing for the support console, followed by keyboard, screen-reader, and cross-browser checks. Before a store launch, I would connect the product page to a staging checkout and verify the offer is enforced server-side.
 
 ## Checks and session notes
 

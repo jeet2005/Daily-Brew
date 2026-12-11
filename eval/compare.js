@@ -1,7 +1,7 @@
 const fs=require('node:fs');const path=require('node:path');
 const {answer,answerBaseline}=require('../src/brew-buddy');const{pricing,estimatedCostUsd,estimatedCostPerThousand}=require('../src/groq');
 const root=path.join(__dirname,'..');const questions=fs.readFileSync(path.join(__dirname,'questions.txt'),'utf8').split(/\r?\n/).filter(Boolean);const expected=fs.readFileSync(path.join(__dirname,'expected.md'),'utf8').trim().split(/\r?\n/);
-function csv(v){const s=String(v??'');return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
+function csv(v){const s=String(v??'').replace(/[ \t]+(?=\r?$)/gm,'').trim();return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
 function average(rows,key){return rows.reduce((n,r)=>n+r[key],0)/Math.max(rows.length,1)}
 function estimate(rows,model){return estimatedCostPerThousand(rows,model)}
 function tableRow(label,rows,model){return{label,input:average(rows,'input_tokens'),output:average(rows,'output_tokens'),cost:estimate(rows,model),latency:average(rows,'latency_s')}}
