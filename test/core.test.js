@@ -30,3 +30,26 @@ test('multiple open tickets are flagged for the customer',()=>{const order={stat
 test('returned order refund ticket gets a specific editable reply',()=>{assert.match(suggest({order_id:'DB42',status:'returned'},{message:'Please refund me'}),/refund request/i)});
 test('no-order ticket gets a confirmation request instead of an invented status',()=>{assert.match(suggest(null,{message:'Where is my order?'}),/confirm the order ID or phone/i)});
 test('rate limiter blocks after maxRequests within the window and resets after expiry',()=>{const{createRateLimiter}=require('../src/rate-limit');let t=1000;const check=createRateLimiter({maxRequests:2,windowMs:5000,now:()=>t});assert.equal(check('1.2.3.4').allowed,true);assert.equal(check('1.2.3.4').allowed,true);const blocked=check('1.2.3.4');assert.equal(blocked.allowed,false);assert.equal(blocked.retryAfterSeconds,5);assert.equal(check('5.6.7.8').allowed,true);t+=5001;assert.equal(check('1.2.3.4').allowed,true);});
+test('Brew Buddy handles conversational chat and website info warmly outside strict KB hits',async()=>{
+  let seen=null;
+  const chatRes=await answer('How are you doing friend?',{
+    call:async({messages})=>{
+      seen=messages;
+      return{answer:'Doing great! Daily Brew crafts 12-hour slow cold-steeped coffee.',input_tokens:12,output_tokens:15};
+    }
+  });
+  assert.equal(chatRes.route,'conversational-llm');
+  assert.match(seen[0].content,/greet back|website overview/i);
+  assert.match(seen[1].content,/BREW15/i);
+  assert.match(chatRes.answer,/Daily Brew/i);
+
+  let siteSeen=null;
+  await answer('Tell me about your website!',{
+    call:async({messages})=>{
+      siteSeen=messages;
+      return{answer:'Daily Brew is a slow-steeped cold brew storefront built by Jeet Patel.',input_tokens:15,output_tokens:16};
+    }
+  });
+  assert.match(siteSeen[0].content,/greet customers naturally|website highlights/i);
+  assert.match(siteSeen[1].content,/\/ai-logs/i);
+});

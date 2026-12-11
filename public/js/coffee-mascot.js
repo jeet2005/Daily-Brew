@@ -113,9 +113,9 @@ export class CoffeeMascot {
       const src = document.createElement('small');
       src.className = 'buddy-sources';
       const engine =
-        route === 'retrieval-llm' || route === 'empathetic-llm'
+        route === 'retrieval-llm' || route === 'empathetic-llm' || route === 'conversational-llm'
           ? 'Groq AI'
-          : route === 'retrieval-local-no-key'
+          : route === 'retrieval-local-no-key' || route === 'conversational-local-no-key'
           ? 'Local KB fallback'
           : route.includes('skip-llm')
           ? 'Instant KB'
@@ -150,7 +150,7 @@ export class CoffeeMascot {
       pending.remove();
 
       if (response.ok) {
-        const isLiveLlm = payload.route === 'retrieval-llm' || payload.route === 'empathetic-llm';
+        const isLiveLlm = payload.route === 'retrieval-llm' || payload.route === 'empathetic-llm' || payload.route === 'conversational-llm';
         if (isLiveLlm) this.baseStatusLabel = 'GROQ AI · READY';
         this.addMessage(
           payload.answer || 'I couldn’t find an answer for that just yet.',
@@ -161,7 +161,7 @@ export class CoffeeMascot {
         );
         const replyTag = isLiveLlm
           ? 'GROQ AI · LIVE'
-          : payload.route === 'retrieval-local-no-key'
+          : payload.route === 'retrieval-local-no-key' || payload.route === 'conversational-local-no-key'
           ? 'LOCAL KB · FALLBACK'
           : 'INSTANT KB · READY';
         this.setMood('reply', replyTag);

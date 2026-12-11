@@ -1,9 +1,10 @@
 const kb = require('./knowledge');
 const { callGroq, pricing } = require('./groq');
 
-const SAFETY = 'You are Brew Buddy, Daily Brew’s warm, concise barista-assistant. Never give medical advice; for health questions, only say to consult a doctor. Be empathetic with complaints. Politely refuse unrelated questions and direct the customer to our support team at support@dailybrew.com when unsure. Strictly obey the requested Response Language without switching scripts or languages.';
-const BASELINE_GROUNDING = 'Answer ONLY from the supplied knowledge entries without adding facts.';
-const FRIENDLY_RAG = 'Use the coffee notes as your only source of facts. Rephrase warmly in everyday language: short sentences, numbered steps for recipes, one light follow-up. Do not add new ratios, times, temperatures, caffeine amounts, prices, or methods. Do not quote entry IDs or say “knowledge base”. If the notes do not cover the question, say you are not sure and ask the customer to contact support@dailybrew.com.';
+const SAFETY = 'You are Brew Buddy, Daily Brew’s warm, lively barista-assistant. You can greet customers naturally, share helpful overview info from our website, and chat warmly about coffee in general. Never give medical advice; for health questions, only say to consult a doctor. Be empathetic with complaints. Politely decline totally unrelated non-coffee topics (like sports scores, politics, or stock prices) and direct the customer to support@dailybrew.com for private account or unverified policy details. Strictly obey the requested Response Language without switching scripts or languages.';
+const WEBSITE_SNAPSHOT = 'Daily Brew Website Highlights: Tagline "A little coffee. A little chaos. A lot of happiness." We craft 12-hour slow cold-steeped arabica cold brew in small batches with low acidity and zero added sugar. Menu (200 ml x 6 packs): (1) Daily Brew Classic Cold Brew — cocoa & caramel notes, ~150 mg caffeine/bottle, Rs 540 (MRP Rs 600; Rs 459 with code BREW15); (2) Daily Brew Hazelnut Cold Brew — toasted hazelnut aroma, Rs 570 (MRP Rs 630; Rs 485 with code BREW15). Offer: BREW15 gives 15% off your first six-pack (also hidden behind the interactive bean cup on the hero). Site sections: Interactive Bean Cup Hero, minimalist Menu (tap any bottle for benefits, ingredients, serving guide, 4 FAQs & reviews), Cart checkout, Order Desk (/support), Live AI Logs (/ai-logs), built by Jeet Patel, support email: support@dailybrew.com.';
+const FRIENDLY_RAG = 'Use the coffee notes and website highlights below as your factual source. Rephrase warmly in everyday language: short sentences, numbered steps for recipes, and an inviting tone. Do not invent fake Daily Brew prices, caffeine numbers, ingredients, dates, or order statuses not listed in the notes. Do not quote entry IDs or say “knowledge base”. If private order details or missing store specifics are needed, direct the customer to support@dailybrew.com.';
+const GENERAL_CHAT_PROMPT = 'Respond warmly like Daily Brew’s friendly barista! You are encouraged to greet back, answer general coffee questions or website overview questions naturally using the Daily Brew Website Highlights below, and keep answers concise and pleasant. Do not invent fake store policies, prices, or live order tracking; if they ask for private account/order help, ask them to email support@dailybrew.com.';
 const STOP = new Set('a an and are as at be by can do for from how i in is it me my of on or our the this to we what when where with you your'.split(' '));
 const HEALTH = /pregnan|medical|heart|medication|medicine|blood pressure|health|safe for me/i;
 const ORDER = /\b(order|parcel|package|tracking|awb)\b|mera order|order kahan|kahan hai/i;
@@ -13,6 +14,7 @@ const HINGLISH_RE = /\b(kya|kaise|kitne|kithne|kitna|kitni|hai|hain|mera|meri|ka
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const GREETING = /^\s*(hi|hello|hey|namaste|good morning|good afternoon|good evening)[!.\s]*$/i;
 const CONFIDENCE_THRESHOLD = 0.15;
+const BASELINE_GROUNDING = 'Answer ONLY from the supplied knowledge entries without adding facts.';
 function terms(s) { return (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).filter(x => x.length > 1 && !STOP.has(x)); }
 
 // BM25 over each entry's topic, answer text, and curated English/Hinglish aliases.
@@ -65,7 +67,16 @@ function fallbackReply(question='') { return isHinglish(question) ? 'Is sawal ke
 function safetyReply(question='') { return isHinglish(question) ? 'Yeh important sawal hai, lekin main health ya caffeine safety par medical salah nahi de sakta. Kripya apne doctor se poochhein — order ya product help ke liye support@dailybrew.com par contact kar sakte hain.' : 'That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. For store help, contact support@dailybrew.com.'; }
 function ragUserPrompt(question, hits) {
   const notes = hits.map(e => `- ${e.topic}: ${e.text}`).join('\n');
-  return `Response Language: ${languageStyle(question)}.\n\nCoffee notes:\n${notes}\n\nWrite a friendly, useful reply to this customer (no IDs, no extra facts):\n${question}`;
+  return `Response Language: ${languageStyle(question)}.\n\n${WEBSITE_SNAPSHOT}\n\nCoffee notes:\n${notes}\n\nWrite a friendly, useful reply to this customer (no IDs, no invented store facts):\n${question}`;
+}
+function generalChatPrompt(question) {
+  return `Response Language: ${languageStyle(question)}.\n\n${WEBSITE_SNAPSHOT}\n\nCustomer message:\n${question}`;
+}
+function composeLocalGeneralAnswer(question) {
+  if (isHinglish(question)) {
+    return 'Hey friend! Daily Brew mein swagat hai — hum 12-hour slow-steeped Classic aur Hazelnut Cold Brew (200 ml × 6 packs) banate hain, aur code BREW15 se 15% off milta hai. Brewing tips, caffeine, ya menu ke baare mein kuch bhi poochho, ya support@dailybrew.com par likho!';
+  }
+  return 'Hey friend! Welcome to Daily Brew — we brew 12-hour slow cold-steeped Classic (₹540, cocoa notes) and Hazelnut (₹570) Cold Brew 6-packs, with 15% off your first pack using code BREW15. Ask me about brewing, caffeine, our site, or reach support@dailybrew.com anytime!';
 }
 function composeLocalAnswer(question, hits) {
   const top = hits[0];
@@ -95,11 +106,35 @@ async function answer(question, options = {}) {
   if (ANGRY.test(q)) return { answer: angryReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'empathetic-support-handoff' };
   if (shouldAbstain(q)) return { answer: fallbackReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
   const hits = retrieve(q, 3);
-  if (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD) return { answer: fallbackReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
   const forcedHealth = HEALTH.test(q);
-  const user = ragUserPrompt(q, hits);
   const provider = options.call || (args => callGroq(args));
   const modelId = options.model || pricing.models.mine.id;
+
+  // If no strong KB entry matched, answer warmly with conversational AI + website highlights instead of refusing
+  if (!forcedHealth && (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD)) {
+    const result = !options.call && !process.env.GROQ_API_KEY
+      ? { answer: composeLocalGeneralAnswer(q), input_tokens: 0, output_tokens: 0, model: 'local-fallback' }
+      : await provider({
+          model: modelId,
+          messages: [
+            { role: 'system', content: `${SAFETY} ${GENERAL_CHAT_PROMPT}` },
+            { role: 'user', content: generalChatPrompt(q) }
+          ]
+        });
+    return {
+      answer: result.answer,
+      sources: [],
+      source_topics: ['website', 'general'],
+      input_tokens: result.input_tokens,
+      cached_input_tokens: result.cached_input_tokens || 0,
+      output_tokens: result.output_tokens,
+      latency_s: (performance.now() - start) / 1000,
+      route: result.model === 'local-fallback' ? 'conversational-local-no-key' : 'conversational-llm',
+      model: result.model || modelId
+    };
+  }
+
+  const user = ragUserPrompt(q, hits);
   const result = !options.call && !process.env.GROQ_API_KEY
     ? { answer: composeLocalAnswer(q, hits), input_tokens: 0, output_tokens: 0, model: 'local-fallback' }
     : await provider({ model: modelId, messages: [{ role: 'system', content: `${SAFETY} ${FRIENDLY_RAG}` }, { role: 'user', content: user }] });
