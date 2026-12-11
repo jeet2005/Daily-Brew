@@ -337,26 +337,35 @@ body.tactile-body.intro-active {
   min-height: calc(100svh - 72px);
   display: flex;
   align-items: center;
-  padding: 36px 0 150px;
+  padding: 28px 0 140px;
   overflow: hidden;
-  background: radial-gradient(circle at 28% 48%, #FFFBF4 0%, var(--ivory) 65%, var(--ivory-deep) 100%);
+  background: radial-gradient(ellipse at 45% 40%, #fffaf3 0%, #f8f0e4 60%, #f1e6d6 100%);
 }
 .home-hero-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 1.08fr 0.92fr;
   align-items: center;
-  gap: clamp(24px, 4vw, 56px);
+  gap: clamp(20px, 3.6vw, 48px);
 }
 .home-cup-stage {
   position: relative;
   width: 100%;
-  height: min(500px, 64vh);
-  min-height: 360px;
+  height: min(540px, 68vh);
+  min-height: 380px;
 }
 .home-cup-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+.cup-hint {
+  display: inline-block;
+  margin-top: 18px;
+  font: 500 10px var(--mono);
+  letter-spacing: 0.08em;
+  color: rgba(36, 21, 14, 0.56);
 }
 .home-hero-copy {
   position: relative;

@@ -190,22 +190,22 @@ export function createRealisticBeanCollection(count = 14) {
 
     ctx.putImageData(img, 0, 0);
 
-    // Composite onto final sprite canvas with a soft directional contact shadow beneath
-    const out = document.createElement('canvas');
-    out.width = size;
-    out.height = size;
-    const octx = out.getContext('2d');
-
-    octx.save();
-    octx.shadowColor = 'rgba(26, 13, 7, 0.34)';
-    octx.shadowBlur = 7;
-    octx.shadowOffsetX = 3.5;
-    octx.shadowOffsetY = 4.5;
-    octx.drawImage(canvas, 0, 0);
-    octx.restore();
+    // Pre-render matching soft directional shadow mask (drawn with world-space offset at render time)
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = size;
+    shadowCanvas.height = size;
+    const sctx = shadowCanvas.getContext('2d');
+    sctx.save();
+    sctx.filter = 'blur(4px)';
+    sctx.drawImage(canvas, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = 'rgba(28, 15, 7, 0.42)';
+    sctx.fillRect(0, 0, size, size);
+    sctx.restore();
 
     sprites.push({
-      canvas: out,
+      canvas,
+      shadowCanvas,
       aspect: rxBase / ryBase,
       radiusX: rxBase,
       radiusY: ryBase
@@ -262,6 +262,16 @@ export function drawRealisticBean(ctx, spriteObj, x, y, scale, angle, alpha = 1)
   const drawSize = 112 * scale;
   ctx.save();
   ctx.globalAlpha = alpha;
+
+  // World-space bottom-right cast shadow (independent of bean rotation)
+  if (spriteObj.shadowCanvas) {
+    ctx.save();
+    ctx.translate(x + 4.5 * scale * 2.2, y + 6.0 * scale * 2.2);
+    ctx.rotate(angle);
+    ctx.drawImage(spriteObj.shadowCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.restore();
+  }
+
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.drawImage(spriteObj.canvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);

@@ -20,12 +20,16 @@ function toast(message) {
 // 1. Global Every-Click Coffee Physics System (Pooled Rigid-Body Bean Pool)
 const particles = new BeanParticleSystem(document.getElementById('beanParticleCanvas'));
 
-// 2. PART 1: Dedicated Full-Screen Intro (Bean Sea -> Finger Sweep -> Powder-Traced "daily brew" -> Spill)
+// 2. PART 2: Distinct Home Hero Bean-Made Coffee Cup (initialized first so Intro can trigger Fall-In)
+const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'));
+
+// 3. PART 1: Dedicated Full-Screen Intro (Bean Sea -> Finger Sweep -> Powder-Traced "daily brew" -> Spill)
 const intro = new IntroExperience({
   overlayEl: document.getElementById('introOverlay'),
   canvasEl: document.getElementById('introCanvas'),
   phaseLabelEl: document.getElementById('introPhaseLabel'),
   onComplete() {
+    homeCup.triggerFallIn();
     if (window.ScrollTrigger) window.ScrollTrigger.refresh();
   }
 });
@@ -38,15 +42,11 @@ document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
   intro.replay();
 });
 
-// 3. PART 2: Distinct Home Hero Bean-Made Coffee Cup
-const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'));
-
 // 4. Espresso Split Transition (scroll from Home Hero into Menu)
 const espressoTransition = new EspressoTransition({
   puddlePath: document.getElementById('espressoPuddlePath'),
   cremaPath: document.getElementById('espressoCremaPath'),
-  droplets: [...document.querySelectorAll('.espresso-drop')],
-  homeCup
+  droplets: [...document.querySelectorAll('.espresso-drop')]
 });
 
 // 5. Interactive Coffee Menu & Cart
