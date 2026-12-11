@@ -384,11 +384,59 @@ body.tactile-body.intro-active {
   min-height: 400px;
 }
 .home-cup-canvas {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
   cursor: pointer;
+}
+
+/* Handwritten Discount SVG placed cleanly behind the Bean Cup */
+.handwritten-discount {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0.36;
+  transform: scale(0.95) rotate(-2deg);
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.handwritten-discount[hidden] { display: none; }
+.home-cup-stage.is-revealed .handwritten-discount {
+  opacity: 1;
+  transform: scale(1.02) rotate(-1.5deg);
+}
+.handwritten-svg {
+  width: min(390px, 92%);
+  height: auto;
+  overflow: visible;
+}
+.hw-eyebrow {
+  font: 600 13px var(--mono);
+  letter-spacing: 0.14em;
+  fill: #6E3F28;
+}
+.hw-code {
+  font: 700 68px 'Caveat', 'Fraunces', cursive;
+  letter-spacing: 0.04em;
+  fill: #432111;
+}
+.hw-note {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.1em;
+  fill: #A65226;
+}
+.hw-underline {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  transition: stroke-dashoffset 0.9s 0.15s ease;
+}
+.home-cup-stage.is-revealed .hw-underline {
+  stroke-dashoffset: 0;
 }
 .home-hero-copy {
   position: relative;
@@ -519,12 +567,12 @@ body.tactile-body.intro-active {
   color: #432111;
 }
 
-/* Floating Brew Buddy Corner Helper */
+/* Floating Brew Buddy Launcher & Popup Chatbot */
 .floating-buddy-widget {
   position: fixed;
   right: 26px;
   bottom: 24px;
-  z-index: 42;
+  z-index: 44;
   border: 0;
   background: transparent;
   padding: 0;
@@ -555,6 +603,68 @@ body.tactile-body.intro-active {
   height: 62px;
   filter: drop-shadow(0 8px 14px rgba(67, 33, 17, 0.2));
   animation: mascot-idle-bounce 3.2s ease-in-out infinite;
+}
+
+.floating-buddy-popup {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  width: min(400px, calc(100vw - 24px));
+  border-radius: 24px;
+  background: var(--cream);
+  border: 1px solid rgba(67, 33, 17, 0.18);
+  box-shadow: 0 26px 64px rgba(36, 21, 14, 0.22);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: popup-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.floating-buddy-popup[hidden] { display: none; }
+.buddy-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--ivory);
+  border-bottom: 1px solid rgba(67, 33, 17, 0.1);
+}
+.buddy-popup-head strong {
+  display: block;
+  font: 700 14px var(--display);
+  color: #432111;
+}
+.mascot-stage--compact {
+  width: 44px;
+  height: 48px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.mascot-stage--compact .mascot-svg {
+  width: 44px;
+  height: 48px;
+}
+.buddy-popup-head .buddy-desk-link {
+  margin-left: auto;
+  font-size: 10px;
+}
+.buddy-popup-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(67, 33, 17, 0.2);
+  background: var(--cream);
+  color: #432111;
+  font: 18px var(--display);
+  cursor: pointer;
+}
+.floating-buddy-popup .buddy-messages {
+  height: 230px;
+}
+
+@keyframes popup-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 /* SECTION 5: ESPRESSO SPLIT TRANSITION */

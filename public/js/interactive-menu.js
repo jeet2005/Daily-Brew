@@ -277,9 +277,22 @@ export class InteractiveMenu {
         document.getElementById('offerCode').textContent = currentOffer.code;
         this.offerBannerEl.hidden = false;
         this.offerFallbackEl.hidden = true;
+
+        const hwBox = document.getElementById('handwrittenDiscount');
+        const hwCode = document.getElementById('hwDiscountCode');
+        const hwLead = document.getElementById('hwDiscountLead');
+        const hwHtml = document.getElementById('hwDiscountCodeHtml');
+        if (hwBox && hwCode) {
+          hwCode.textContent = currentOffer.code;
+          if (hwLead) hwLead.textContent = `${currentOffer.discountPercent}% OFF · ${currentOffer.title}`.toUpperCase();
+          if (hwHtml) hwHtml.textContent = currentOffer.code;
+          hwBox.hidden = false;
+        }
       } else {
         this.offerBannerEl.hidden = true;
         this.offerFallbackEl.hidden = false;
+        const hwBox = document.getElementById('handwrittenDiscount');
+        if (hwBox) hwBox.hidden = true;
       }
 
       this.gridEl.innerHTML = this.products.map((p, i) => this.renderCard(p, i)).join('');

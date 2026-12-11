@@ -8,7 +8,7 @@
   <title>Daily Brew — Coffee, Playfully Recomposed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/immersive.css">
 </head>
 <body class="tactile-body intro-active">
@@ -60,11 +60,11 @@
     <div class="mobile-drawer-inner">
       <span class="tactile-kicker">DAILY BREW · NAVIGATION</span>
       <nav aria-label="Mobile navigation">
-        <a href="#top" data-drawer-link>01 / Opening Beans</a>
+        <a href="#home" data-drawer-link>01 / Home</a>
         <a href="#shop" data-drawer-link>02 / Coffee Menu</a>
         <a href="#offers" data-drawer-link>03 / Live Offers</a>
-        <a href="#buddy" data-drawer-link>04 / Brew Buddy</a>
-        <a href="#story" data-drawer-link>05 / Our Story</a>
+        <a href="#story" data-drawer-link>04 / Our Story</a>
+        <a href="#buddyPopup" data-open-buddy data-drawer-link>05 / Brew Buddy AI</a>
         <a href="/support.html">06 / Order Support ↗</a>
       </nav>
       <button type="button" class="tactile-btn tactile-btn--espresso" id="mobileCartBtn">OPEN COFFEE CUP CART <span>↗</span></button>
@@ -72,22 +72,21 @@
   </div>
 
   <main id="main">
-    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Intentional Editorial Hero) -->
+    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Handwritten Discount Reveal) -->
     <section class="home-hero" id="home" aria-labelledby="homeTitle">
-      <!-- Subtle Organic Topographic Paper Curves & Depth -->
-      <svg class="hero-organic-bg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path d="M-40,180 C180,220 260,60 220,-40 L-40,-40 Z" fill="#EFE2CE" opacity="0.55"/>
-        <path d="M980,-40 C990,140 1160,260 1480,220 L1480,-40 Z" fill="#EADAC2" opacity="0.65"/>
-        <path d="M920,840 C1020,660 1240,620 1480,520 L1480,840 Z" fill="#EADAC2" opacity="0.68"/>
-        <path d="M-40,210 C280,100 540,150 760,310 C980,470 1180,220 1480,280" fill="none" stroke="#C8A98B" stroke-width="1.1" opacity="0.42"/>
-        <path d="M-20,640 C340,700 660,560 980,710 C1160,790 1320,760 1460,690" fill="none" stroke="#C8A98B" stroke-width="1" opacity="0.34"/>
-      </svg>
-
-      <!-- Out-of-focus foreground corner beans for tactile depth -->
-      <div class="hero-depth-beans" id="heroDepthBeans" aria-hidden="true"></div>
-
       <div class="section-shell home-hero-grid">
-        <div class="home-cup-stage" aria-label="A giant coffee cup made of roasted coffee beans with espresso crema and rising steam">
+        <div class="home-cup-stage" id="homeCupStage" aria-label="Interactive coffee bean cup — click to scatter beans and reveal discount code">
+          <!-- Handwritten Discount SVG sitting cleanly behind the bean cup -->
+          <div class="handwritten-discount" id="handwrittenDiscount" hidden>
+            <svg viewBox="0 0 420 260" class="handwritten-svg" aria-label="Handwritten discount code">
+              <path class="hw-stroke" d="M 32 76 C 95 42, 315 36, 384 68" fill="none" stroke="#C87D4B" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.55"/>
+              <text x="210" y="96" text-anchor="middle" class="hw-eyebrow" id="hwDiscountLead">15% OFF YOUR FIRST SIX-PACK</text>
+              <text x="210" y="162" text-anchor="middle" class="hw-code" id="hwDiscountCode">BREW15</text>
+              <path class="hw-underline" d="M 96 178 C 165 188, 255 170, 326 180" fill="none" stroke="#A65226" stroke-width="3.6" stroke-linecap="round"/>
+              <text x="210" y="216" text-anchor="middle" class="hw-note">USE CODE AT CHECKOUT ↘</text>
+            </svg>
+            <code class="visually-hidden" id="hwDiscountCodeHtml"></code>
+          </div>
           <canvas id="homeCupCanvas" class="home-cup-canvas" aria-hidden="true"></canvas>
         </div>
 
@@ -105,14 +104,6 @@
             <button type="button" class="hero-pill-secondary" id="replayIntroBtn">
               <span class="play-badge" aria-hidden="true">▶</span> Replay Intro
             </button>
-          </div>
-          <div class="cup-hint-row">
-            <span class="hint-sep" aria-hidden="true"></span>
-            <svg class="mouse-icon" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <rect x="3" y="2" width="12" height="20" rx="6"/>
-              <line x1="9" y1="6" x2="9" y2="10"/>
-            </svg>
-            <span class="cup-hint">MOVE POINTER ACROSS CUP · CLICK BEANS TO SCATTER</span>
           </div>
         </div>
       </div>
@@ -166,112 +157,6 @@
         <div class="menu-footnote">
           <span>PRICES &amp; DETAILS SYNCED LIVE FROM DAILY BREW CATALOG</span>
           <span>CHILLED 200 ML × 6 PACKS</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Organic Coffee Wave Divider -->
-    <div class="coffee-wave-divider" aria-hidden="true">
-      <svg viewBox="0 0 1200 90" preserveAspectRatio="none">
-        <path d="M0,24 C210,84 420,4 640,46 C860,88 1030,18 1200,42 L1200,90 L0,90 Z" fill="#EFE4D1"/>
-      </svg>
-    </div>
-
-    <!-- SECTION 8: BREW BUDDY COFFEE-BEAN MASCOT & GROQ AI -->
-    <section class="buddy-section" id="buddy" aria-labelledby="buddyTitle">
-      <div class="section-shell buddy-layout">
-        <div class="buddy-character-col">
-          <span class="tactile-kicker">03 · MEET YOUR COFFEE SIDEKICK</span>
-          <h2 id="buddyTitle">Say hello to<br><em>Brew Buddy.</em></h2>
-          <p>Curious about caffeine, 12-hour steeping, fridge shelf life, or your order? Tap Brew Buddy or ask below — powered by our real knowledge base &amp; Groq.</p>
-
-          <!-- Tactile Animated SVG Coffee-Bean Mascot -->
-          <div class="mascot-stage" id="mascotStage" tabindex="0" role="button" aria-label="Interact with Brew Buddy mascot">
-            <div class="mascot-shadow" aria-hidden="true"></div>
-            <svg class="mascot-svg" viewBox="0 0 220 240" aria-hidden="true">
-              <!-- Rising playful steam curl -->
-              <path class="mascot-steam" d="M108 32 C98 18, 122 14, 112 2" fill="none" stroke="#C87D4B" stroke-width="3.5" stroke-linecap="round"/>
-              <path class="mascot-steam mascot-steam--2" d="M126 36 C136 22, 118 18, 128 6" fill="none" stroke="#B8D957" stroke-width="3" stroke-linecap="round"/>
-
-              <!-- Left & Right expressive little arms -->
-              <path class="mascot-arm mascot-arm--left" d="M52 132 Q26 116 32 96" fill="none" stroke="#3A1E12" stroke-width="6" stroke-linecap="round"/>
-              <circle class="mascot-hand" cx="32" cy="95" r="6" fill="#6E3F28"/>
-              <path class="mascot-arm mascot-arm--right" d="M168 132 Q196 114 188 92" fill="none" stroke="#3A1E12" stroke-width="6" stroke-linecap="round"/>
-              <circle class="mascot-hand" cx="188" cy="91" r="6" fill="#6E3F28"/>
-
-              <!-- Little feet -->
-              <path d="M88 192 L84 212 M132 192 L136 212" stroke="#3A1E12" stroke-width="6" stroke-linecap="round"/>
-              <ellipse cx="78" cy="214" rx="11" ry="5.5" fill="#24150E"/>
-              <ellipse cx="142" cy="214" rx="11" ry="5.5" fill="#24150E"/>
-
-              <!-- Roasted Coffee-Bean Body -->
-              <g class="mascot-body-group">
-                <path d="M110 44 C156 44, 174 88, 170 132 C166 176, 144 198, 110 198 C76 198, 54 174, 50 130 C46 86, 64 44, 110 44 Z" fill="url(#beanGrad)" stroke="#24150E" stroke-width="3"/>
-                <defs>
-                  <radialGradient id="beanGrad" cx="38%" cy="32%" r="68%">
-                    <stop offset="0%" stop-color="#9A5D3B"/>
-                    <stop offset="55%" stop-color="#6A3B24"/>
-                    <stop offset="100%" stop-color="#351B10"/>
-                  </radialGradient>
-                </defs>
-                <!-- Subtle bean crease line -->
-                <path d="M112 49 C104 72, 116 86, 108 102" fill="none" stroke="#24150E" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/>
-                <!-- Glossy highlight -->
-                <ellipse cx="78" cy="78" rx="11" ry="20" transform="rotate(-24 78 78)" fill="#FFF8EE" opacity="0.22"/>
-                <!-- Rosy warm cheeks -->
-                <ellipse cx="76" cy="134" rx="10" ry="6" fill="#F3A683" opacity="0.65"/>
-                <ellipse cx="144" cy="134" rx="10" ry="6" fill="#F3A683" opacity="0.65"/>
-
-                <!-- Eyes (cream sclera + cursor-tracking pupils + blinking eyelids) -->
-                <g class="mascot-eyes">
-                  <ellipse cx="89" cy="116" rx="13" ry="15" fill="#FFFBF4" stroke="#24150E" stroke-width="2.5"/>
-                  <ellipse cx="131" cy="116" rx="13" ry="15" fill="#FFFBF4" stroke="#24150E" stroke-width="2.5"/>
-                  <g class="mascot-pupil">
-                    <circle cx="89" cy="116" r="6.5" fill="#24150E"/>
-                    <circle cx="91.5" cy="113.5" r="2.2" fill="#FFF"/>
-                  </g>
-                  <g class="mascot-pupil">
-                    <circle cx="131" cy="116" r="6.5" fill="#24150E"/>
-                    <circle cx="133.5" cy="113.5" r="2.2" fill="#FFF"/>
-                  </g>
-                  <ellipse class="mascot-lid" cx="89" cy="116" rx="14" ry="16" fill="#6A3B24"/>
-                  <ellipse class="mascot-lid" cx="131" cy="116" rx="14" ry="16" fill="#6A3B24"/>
-                </g>
-
-                <!-- Friendly smile -->
-                <path class="mascot-smile" d="M97 142 Q110 155 123 142" fill="none" stroke="#FFFBF4" stroke-width="3.5" stroke-linecap="round"/>
-              </g>
-            </svg>
-            <span class="mascot-badge">HOVER OR TAP ME!</span>
-          </div>
-        </div>
-
-        <div class="buddy-chat-card">
-          <div class="buddy-chat-head">
-            <span class="status-pill"><i class="lime-dot"></i> <span id="buddyStatusTag">ONLINE · READY</span></span>
-            <a href="/support.html" class="buddy-desk-link">ORDER DESK ↗</a>
-          </div>
-
-          <div class="buddy-chips" aria-label="Suggested questions">
-            <button type="button" class="buddy-chip" data-prompt="How much caffeine is in Classic Cold Brew?">Caffeine in a bottle?</button>
-            <button type="button" class="buddy-chip" data-prompt="How long does it keep after opening?">Fridge shelf life?</button>
-            <button type="button" class="buddy-chip" data-prompt="How should I serve Daily Brew?">Best way to serve?</button>
-            <button type="button" class="buddy-chip" data-prompt="Where is my order?">Where is my order?</button>
-          </div>
-
-          <div id="chatMessages" class="buddy-messages" aria-live="polite">
-            <div class="buddy-msg buddy-msg--bot">Hey friend! I’m Brew Buddy. Ask me about our cold brews, caffeine, storage, or ingredients. ☕</div>
-          </div>
-
-          <form id="buddyForm" class="buddy-form">
-            <label class="visually-hidden" for="buddyQuestion">Ask Brew Buddy a question</label>
-            <input id="buddyQuestion" placeholder="Ask Brew Buddy anything about Daily Brew…" autocomplete="off" maxlength="500">
-            <button type="submit" class="tactile-btn tactile-btn--lime">ASK <span>↗</span></button>
-          </form>
-
-          <div class="buddy-chat-foot">
-            <span>GROUNDED IN DAILY BREW KB · POWERED BY GROQ</span>
-          </div>
         </div>
       </div>
     </section>
@@ -341,10 +226,10 @@
         <p>A little coffee. A little chaos. A lot of happiness.</p>
       </div>
       <nav aria-label="Footer navigation">
-        <a href="#top" data-nav-scatter>Home</a>
+        <a href="#home" data-nav-scatter>Home</a>
         <a href="#shop" data-nav-scatter>Menu</a>
         <a href="#offers" data-nav-scatter>Offers</a>
-        <a href="#buddy" data-nav-scatter>Brew Buddy</a>
+        <a href="#buddyPopup" data-open-buddy>Brew Buddy</a>
         <a href="#story" data-nav-scatter>Story</a>
         <a href="/support.html">Support</a>
       </nav>
@@ -381,8 +266,61 @@
 
   <div id="toast" class="tactile-toast" role="status" aria-live="polite"></div>
 
-  <!-- Bottom-right Floating Brew Buddy Helper -->
-  <button class="floating-buddy-widget" id="floatingBuddyBtn" type="button" aria-label="Chat with Brew Buddy">
+  <!-- Bottom-right Floating Brew Buddy Launcher & Popup Chatbot -->
+  <div class="floating-buddy-popup" id="buddyPopup" role="dialog" aria-label="Brew Buddy AI chat" hidden>
+    <div class="buddy-popup-head">
+      <div class="mascot-stage mascot-stage--compact" id="mascotStage" title="Brew Buddy">
+        <svg class="mascot-svg" viewBox="0 0 220 240" aria-hidden="true">
+          <path class="mascot-arm mascot-arm--left" d="M52 132 Q26 116 32 96" fill="none" stroke="#3A1E12" stroke-width="6" stroke-linecap="round"/>
+          <path class="mascot-arm mascot-arm--right" d="M168 132 Q196 114 188 92" fill="none" stroke="#3A1E12" stroke-width="6" stroke-linecap="round"/>
+          <g class="mascot-body-group">
+            <path d="M110 44 C156 44, 174 88, 170 132 C166 176, 144 198, 110 198 C76 198, 54 174, 50 130 C46 86, 64 44, 110 44 Z" fill="url(#beanGradFloat)" stroke="#24150E" stroke-width="3"/>
+            <defs>
+              <radialGradient id="beanGradFloat" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#9A5D3B"/>
+                <stop offset="55%" stop-color="#6A3B24"/>
+                <stop offset="100%" stop-color="#351B10"/>
+              </radialGradient>
+            </defs>
+            <g class="mascot-eyes">
+              <ellipse cx="89" cy="116" rx="13" ry="15" fill="#FFFBF4" stroke="#24150E" stroke-width="2.5"/>
+              <ellipse cx="131" cy="116" rx="13" ry="15" fill="#FFFBF4" stroke="#24150E" stroke-width="2.5"/>
+              <g class="mascot-pupil"><circle cx="89" cy="116" r="6.5" fill="#24150E"/><circle cx="91.5" cy="113.5" r="2.2" fill="#FFF"/></g>
+              <g class="mascot-pupil"><circle cx="131" cy="116" r="6.5" fill="#24150E"/><circle cx="133.5" cy="113.5" r="2.2" fill="#FFF"/></g>
+              <ellipse class="mascot-lid" cx="89" cy="116" rx="14" ry="16" fill="#6A3B24"/>
+              <ellipse class="mascot-lid" cx="131" cy="116" rx="14" ry="16" fill="#6A3B24"/>
+            </g>
+            <path class="mascot-smile" d="M97 142 Q110 155 123 142" fill="none" stroke="#FFFBF4" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <strong>Brew Buddy</strong>
+        <span class="status-pill"><i class="lime-dot"></i> <span id="buddyStatusTag">ONLINE · READY</span></span>
+      </div>
+      <a href="/support.html" class="buddy-desk-link">Support ↗</a>
+      <button type="button" class="buddy-popup-close" id="closeBuddyBtn" aria-label="Close Brew Buddy chat">×</button>
+    </div>
+
+    <div class="buddy-chips" aria-label="Suggested questions">
+      <button type="button" class="buddy-chip" data-prompt="How much caffeine is in Classic Cold Brew?">Caffeine?</button>
+      <button type="button" class="buddy-chip" data-prompt="How long does it keep after opening?">Shelf life?</button>
+      <button type="button" class="buddy-chip" data-prompt="How should I serve Daily Brew?">How to serve?</button>
+      <button type="button" class="buddy-chip" data-prompt="Where is my order?">Order status?</button>
+    </div>
+
+    <div id="chatMessages" class="buddy-messages" aria-live="polite">
+      <div class="buddy-msg buddy-msg--bot">Hey friend! I’m Brew Buddy. Ask me about our cold brews, caffeine, storage, or ingredients. ☕</div>
+    </div>
+
+    <form id="buddyForm" class="buddy-form">
+      <label class="visually-hidden" for="buddyQuestion">Ask Brew Buddy a question</label>
+      <input id="buddyQuestion" placeholder="Ask Brew Buddy anything…" autocomplete="off" maxlength="500">
+      <button type="submit" class="tactile-btn tactile-btn--lime">ASK <span>↗</span></button>
+    </form>
+  </div>
+
+  <button class="floating-buddy-widget" id="floatingBuddyBtn" type="button" aria-expanded="false" aria-controls="buddyPopup" aria-label="Open Brew Buddy AI assistant">
     <span class="floating-buddy-bubble">Need help?<br>I’m here! ✦</span>
     <svg class="floating-buddy-mini" viewBox="0 0 64 70" aria-hidden="true">
       <path d="M12 38 Q4 32 7 25" fill="none" stroke="#432111" stroke-width="3" stroke-linecap="round"/>

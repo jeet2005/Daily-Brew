@@ -17,13 +17,23 @@ function toast(message) {
   toast.timer = setTimeout(() => node.classList.remove('show'), 2400);
 }
 
-// 1. Global Every-Click Coffee Physics System (Pooled Rigid-Body Bean Pool)
+// 1. Global Pooled Rigid-Body Bean Pool
 const particles = new BeanParticleSystem(document.getElementById('beanParticleCanvas'));
 
-// 2. PART 2: Distinct Home Hero Bean-Made Coffee Cup (initialized first so Intro can trigger Fall-In)
-const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'));
+// 2. PART 2: Distinct Home Hero Bean-Made Coffee Cup
+// Clicking the cup scatters its beans permanently across the whole page and reveals the handwritten discount behind it.
+const homeCupStage = document.getElementById('homeCupStage');
+const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'), {
+  onScatter(cx, cy) {
+    homeCupStage?.classList.add('is-revealed');
+    // Burst realistic beans across the whole viewport
+    particles.scatter(cx, cy, 42);
+    particles.scatter(cx - 110, cy + 40, 14);
+    particles.scatter(cx + 110, cy - 30, 14);
+  }
+});
 
-// 3. PART 1: Dedicated Full-Screen Intro (Bean Sea -> Finger Sweep -> Powder-Traced "daily brew" -> Spill)
+// 3. PART 1: Dedicated Full-Screen Intro
 const intro = new IntroExperience({
   overlayEl: document.getElementById('introOverlay'),
   canvasEl: document.getElementById('introCanvas'),
@@ -39,6 +49,8 @@ document.getElementById('skipIntroBtn')?.addEventListener('click', () => {
 });
 
 document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
+  homeCupStage?.classList.remove('is-revealed');
+  homeCup.init();
   intro.replay();
 });
 
@@ -49,7 +61,7 @@ const espressoTransition = new EspressoTransition({
   droplets: [...document.querySelectorAll('.espresso-drop')]
 });
 
-// 5. Interactive Coffee Menu & Cart
+// 5. Interactive Coffee Menu & Cart (also populates handwritten discount code behind cup)
 const menu = new InteractiveMenu({
   gridEl: document.getElementById('productGrid'),
   bagCountEl: document.getElementById('bagCount'),
@@ -68,7 +80,7 @@ const menu = new InteractiveMenu({
 });
 menu.load();
 
-// 6. Brew Buddy Coffee-Bean Mascot & Real Groq AI Integration
+// 6. Floating Brew Buddy Chatbot & Groq AI Integration
 new CoffeeMascot({
   mascotWrapEl: document.getElementById('mascotStage'),
   pupilsEl: [...document.querySelectorAll('.mascot-pupil')],
@@ -80,17 +92,38 @@ new CoffeeMascot({
   particles
 });
 
-// 7. Populate Hero Depth Beans & Final Section with Realistic Procedural Bean Cutouts
-const beanUrls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
-const depthBeansWrap = document.getElementById('heroDepthBeans');
-if (depthBeansWrap) {
-  depthBeansWrap.innerHTML = [
-    `<img class="depth-bean db-tr" src="${beanUrls[0]}" alt="" aria-hidden="true">`,
-    `<img class="depth-bean db-br" src="${beanUrls[2]}" alt="" aria-hidden="true">`,
-    `<img class="depth-bean db-bl" src="${beanUrls[4]}" alt="" aria-hidden="true">`
-  ].join('');
+const buddyPopup = document.getElementById('buddyPopup');
+const floatingBuddyBtn = document.getElementById('floatingBuddyBtn');
+const closeBuddyBtn = document.getElementById('closeBuddyBtn');
+
+function openBuddyPopup() {
+  if (!buddyPopup) return;
+  buddyPopup.hidden = false;
+  floatingBuddyBtn?.classList.add('is-hidden');
+  floatingBuddyBtn?.setAttribute('aria-expanded', 'true');
+  const rect = buddyPopup.getBoundingClientRect();
+  particles.orbit(rect.left + 40, rect.top + 34, 48, 8);
+  setTimeout(() => document.getElementById('buddyQuestion')?.focus(), 120);
 }
 
+function closeBuddyPopup() {
+  if (!buddyPopup) return;
+  buddyPopup.hidden = true;
+  floatingBuddyBtn?.classList.remove('is-hidden');
+  floatingBuddyBtn?.setAttribute('aria-expanded', 'false');
+}
+
+floatingBuddyBtn?.addEventListener('click', openBuddyPopup);
+closeBuddyBtn?.addEventListener('click', closeBuddyPopup);
+document.querySelectorAll('[data-open-buddy]').forEach(el => {
+  el.addEventListener('click', (e) => {
+    e.preventDefault();
+    openBuddyPopup();
+  });
+});
+
+// 7. Populate Final Section with Realistic Procedural Bean Cutouts
+const beanUrls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
 const finalBeansWrap = document.getElementById('finalScatteredBeans');
 if (finalBeansWrap) {
   finalBeansWrap.innerHTML = beanUrls
@@ -98,39 +131,22 @@ if (finalBeansWrap) {
     .join('');
 }
 
-// Sticky nav frosted backdrop after scrolling past top + Floating Brew Buddy button
+// Sticky nav frosted backdrop on scroll
 const navEl = document.querySelector('.tactile-nav');
 window.addEventListener('scroll', () => {
   navEl?.classList.toggle('is-scrolled', window.scrollY > 28);
 }, { passive: true });
 
-const floatingBuddyBtn = document.getElementById('floatingBuddyBtn');
-floatingBuddyBtn?.addEventListener('click', () => {
-  const buddy = document.getElementById('buddy');
-  buddy?.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
-  setTimeout(() => document.getElementById('buddyQuestion')?.focus({ preventScroll: true }), 450);
+// 8. Click-Anywhere Bean Scatter + Specific Action Interactions
+document.addEventListener('pointerdown', (e) => {
+  if (document.body.classList.contains('intro-active')) return;
+  if (e.target.closest('#homeCupCanvas') || e.target.closest('input, textarea')) return;
+  particles.scatter(e.clientX, e.clientY, 10);
 });
-if (floatingBuddyBtn && 'IntersectionObserver' in window) {
-  const buddySec = document.getElementById('buddy');
-  if (buddySec) {
-    new IntersectionObserver(
-      entries => floatingBuddyBtn.classList.toggle('is-hidden', entries[0]?.isIntersecting),
-      { threshold: 0.2 }
-    ).observe(buddySec);
-  }
-}
 
-// 8. Hook Every-Click Coffee Physics System to Logo, Nav, Cart & Dialogs
 document.getElementById('brandLogo')?.addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   particles.gatherCircle(r.left + r.width / 2, r.top + r.height / 2, 12);
-});
-
-document.querySelectorAll('[data-nav-scatter]').forEach(link => {
-  link.addEventListener('click', (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    particles.scatter(r.left + r.width / 2, r.top + r.height / 2, 10);
-  });
 });
 
 document.addEventListener('click', (event) => {
