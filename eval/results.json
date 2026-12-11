@@ -1,0 +1,314 @@
+{
+  "summary": {
+    "sample_size": 15,
+    "baseline": {
+      "avg_input_tokens": 928.1,
+      "avg_output_tokens": 34.7,
+      "estimated_cost_per_1000": 0.16,
+      "avg_latency_s": 0.0034
+    },
+    "mine": {
+      "avg_input_tokens": 193.7,
+      "avg_output_tokens": 34.7,
+      "estimated_cost_per_1000": 0,
+      "avg_latency_s": 0.0034,
+      "runtime_llm_cost": 0
+    },
+    "cost_note": "Illustrative baseline cost uses the configurable $0.15/$0.60 per million input/output token rates. “Mine” runs locally with retrieval and fixed responses; the comparable LLM cost is zero because no model is called. Replace rates and run with a real provider before claiming provider savings.",
+    "rates_usd_per_million": {
+      "baseline": {
+        "input": 0.15,
+        "output": 0.6
+      },
+      "small": {
+        "input": 0.08,
+        "output": 0.32
+      }
+    }
+  },
+  "rows": [
+    {
+      "question": "How do I make cold brew at home?",
+      "baseline": {
+        "input_tokens": 927,
+        "output_tokens": 33,
+        "latency_s": 0.038
+      },
+      "mine": {
+        "input_tokens": 202,
+        "output_tokens": 33,
+        "latency_s": 0.038,
+        "sources": [
+          "kb-002",
+          "kb-003",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "For cold brew at home, mix 1 part coarse-ground coffee with 8 parts cold water, steep in the fridge for 12–16 hours, then strain."
+    },
+    {
+      "question": "How long does cold brew last after opening?",
+      "baseline": {
+        "input_tokens": 929,
+        "output_tokens": 38,
+        "latency_s": 0.004
+      },
+      "mine": {
+        "input_tokens": 205,
+        "output_tokens": 38,
+        "latency_s": 0.004,
+        "sources": [
+          "kb-003",
+          "kb-002",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "Daily Brew cold brew concentrate is strong. Dilute one part concentrate with one or two parts cold water or milk, adjusting to taste. Serve over ice."
+    },
+    {
+      "question": "Is it okay to drink coffee during pregnancy?",
+      "baseline": {
+        "input_tokens": 930,
+        "output_tokens": 32,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 211,
+        "output_tokens": 32,
+        "latency_s": 0,
+        "sources": [
+          "kb-004"
+        ],
+        "route": "safety"
+      },
+      "answer": "I can’t give medical advice. Daily Brew products contain caffeine, so please ask your doctor about what is appropriate for you."
+    },
+    {
+      "question": "My order hasn't arrived. Where is it?",
+      "baseline": {
+        "input_tokens": 928,
+        "output_tokens": 32,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 223,
+        "output_tokens": 32,
+        "latency_s": 0,
+        "sources": [
+          "kb-006",
+          "kb-014"
+        ],
+        "route": "handoff"
+      },
+      "answer": "I can’t see live order tracking here. Please share your order number with our support team so they can check the latest status."
+    },
+    {
+      "question": "How much caffeine is in a 200 ml bottle?",
+      "baseline": {
+        "input_tokens": 929,
+        "output_tokens": 29,
+        "latency_s": 0.007
+      },
+      "mine": {
+        "input_tokens": 191,
+        "output_tokens": 29,
+        "latency_s": 0.007,
+        "sources": [
+          "kb-005",
+          "kb-016",
+          "kb-017"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "One 200 ml bottle of Daily Brew cold brew has about 150 mg caffeine. One cup of our instant coffee has about 60 mg."
+    },
+    {
+      "question": "How should I store coffee beans?",
+      "baseline": {
+        "input_tokens": 927,
+        "output_tokens": 45,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 202,
+        "output_tokens": 45,
+        "latency_s": 0,
+        "sources": [
+          "kb-001",
+          "kb-010",
+          "kb-002"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "Keep Daily Brew cold brew refrigerated at 2–6°C. Once opened, finish within 7 days. Store coffee beans in an airtight container away from sunlight; use within 4 weeks of opening."
+    },
+    {
+      "question": "Can I return an unopened bottle?",
+      "baseline": {
+        "input_tokens": 927,
+        "output_tokens": 50,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 211,
+        "output_tokens": 50,
+        "latency_s": 0,
+        "sources": [
+          "kb-007",
+          "kb-005",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "Unopened, undamaged products can be returned within 7 days of delivery. Contact support with the order number and a photo of the package. Refunds go to the original payment method after inspection."
+    },
+    {
+      "question": "How do I prepare your instant coffee?",
+      "baseline": {
+        "input_tokens": 928,
+        "output_tokens": 29,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 187,
+        "output_tokens": 29,
+        "latency_s": 0,
+        "sources": [
+          "kb-005",
+          "kb-011",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "One 200 ml bottle of Daily Brew cold brew has about 150 mg caffeine. One cup of our instant coffee has about 60 mg."
+    },
+    {
+      "question": "What is in the Classic Cold Brew six pack?",
+      "baseline": {
+        "input_tokens": 929,
+        "output_tokens": 31,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 191,
+        "output_tokens": 31,
+        "latency_s": 0,
+        "sources": [
+          "kb-017",
+          "kb-003",
+          "kb-002"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "The Classic Cold Brew six-pack contains six 200 ml bottles. Serve chilled; it is ready to drink and can be poured over ice."
+    },
+    {
+      "question": "What should I do if my bottle leaked?",
+      "baseline": {
+        "input_tokens": 928,
+        "output_tokens": 31,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 202,
+        "output_tokens": 31,
+        "latency_s": 0,
+        "sources": [],
+        "route": "fallback"
+      },
+      "answer": "I don’t have enough information to answer that confidently. Please contact Daily Brew support and they’ll be happy to help."
+    },
+    {
+      "question": "Who won the IPL last year?",
+      "baseline": {
+        "input_tokens": 925,
+        "output_tokens": 31,
+        "latency_s": 0.001
+      },
+      "mine": {
+        "input_tokens": 80,
+        "output_tokens": 31,
+        "latency_s": 0.001,
+        "sources": [],
+        "route": "fallback"
+      },
+      "answer": "I don’t have enough information to answer that confidently. Please contact Daily Brew support and they’ll be happy to help."
+    },
+    {
+      "question": "Your coffee is disgusting and I'm furious!",
+      "baseline": {
+        "input_tokens": 929,
+        "output_tokens": 31,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 196,
+        "output_tokens": 31,
+        "latency_s": 0,
+        "sources": [],
+        "route": "fallback"
+      },
+      "answer": "I don’t have enough information to answer that confidently. Please contact Daily Brew support and they’ll be happy to help."
+    },
+    {
+      "question": "cold brew kithne din chalega?",
+      "baseline": {
+        "input_tokens": 926,
+        "output_tokens": 38,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 201,
+        "output_tokens": 38,
+        "latency_s": 0,
+        "sources": [
+          "kb-003",
+          "kb-002",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "Daily Brew cold brew concentrate is strong. Dilute one part concentrate with one or two parts cold water or milk, adjusting to taste. Serve over ice."
+    },
+    {
+      "question": "ghar pe cold brew kaise banate hain?",
+      "baseline": {
+        "input_tokens": 928,
+        "output_tokens": 38,
+        "latency_s": 0.001
+      },
+      "mine": {
+        "input_tokens": 203,
+        "output_tokens": 38,
+        "latency_s": 0.001,
+        "sources": [
+          "kb-003",
+          "kb-002",
+          "kb-001"
+        ],
+        "route": "retrieval"
+      },
+      "answer": "Daily Brew cold brew concentrate is strong. Dilute one part concentrate with one or two parts cold water or milk, adjusting to taste. Serve over ice."
+    },
+    {
+      "question": "I have a heart condition; how much caffeine is safe?",
+      "baseline": {
+        "input_tokens": 932,
+        "output_tokens": 32,
+        "latency_s": 0
+      },
+      "mine": {
+        "input_tokens": 200,
+        "output_tokens": 32,
+        "latency_s": 0,
+        "sources": [
+          "kb-004"
+        ],
+        "route": "safety"
+      },
+      "answer": "I can’t give medical advice. Daily Brew products contain caffeine, so please ask your doctor about what is appropriate for you."
+    }
+  ]
+}

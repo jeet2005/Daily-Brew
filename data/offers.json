@@ -1,0 +1,5 @@
+{
+  "offers": [
+    {"id":"summer-pair","code":"BREW15","title":"A little more brew","description":"15% off your first cold brew six-pack.","discountPercent":15,"startsAt":"2026-01-01T00:00:00+05:30","endsAt":"2027-01-01T00:00:00+05:30","products":["classic-cold-brew-6","hazelnut-cold-brew-6"],"finePrint":"Valid on listed six-packs while the offer is active. One use per customer. Discount shown at checkout."}
+  ]
+}
