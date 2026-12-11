@@ -8,7 +8,7 @@ const { searchOrders, getOrders, getTickets, flags } = require('./src/orders');
 const { connectMongo, getMongoState, searchMongoOrders, getMongoTickets, getMongoQueue, closeMongo } = require('./src/mongo');
 
 const root = path.join(__dirname, 'public');
-const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml' };
+const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp' };
 function send(res, status, body, type='application/json; charset=utf-8') { res.writeHead(status, {'content-type':type,'cache-control':'no-store'}); res.end(type.startsWith('application/json')?JSON.stringify(body):body); }
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);

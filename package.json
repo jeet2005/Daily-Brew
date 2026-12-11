@@ -18,7 +18,9 @@
     "node": ">=20"
   },
   "dependencies": {
-    "mongodb": "^7.10.0"
+    "gsap": "^3.15.1",
+    "mongodb": "^7.10.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "wrangler": "^4.173.1"
