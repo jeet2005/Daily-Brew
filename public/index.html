@@ -64,33 +64,31 @@
   </div>
 
   <main id="main">
-    <!-- SECTIONS 1–4: BEAN UNIVERSE -> COFFEE POWDER REVEAL -> GRAVITY DROP -> BEAN CUP -->
-    <section class="opening-section" id="openingSection" aria-label="Interactive coffee bean opening and bean-made coffee cup">
+    <!-- SECTIONS 1–5: EDGE-TO-EDGE BEAN SEA -> FINGER SWEEP -> POWDER-TRACED "DAILY BREW" -> PHYSICAL SPILL -->
+    <section class="opening-section" id="openingSection" aria-label="Interactive coffee bean sea and finger-traced Daily Brew intro">
       <canvas id="openingCanvas" class="opening-canvas" aria-hidden="true"></canvas>
 
-      <!-- Phase indicator & quick skip/tip button during opening animation -->
       <div class="opening-controls" id="openingControls">
-        <span class="opening-pill" id="openingPhaseLabel">MOVE CURSOR ACROSS THE BEANS</span>
-        <button type="button" class="opening-tip-btn" id="tipTableBtn">TIP THE TABLE ↓</button>
+        <span class="opening-pill" id="openingPhaseLabel">DRAG ACROSS THE BEANS</span>
+        <button type="button" class="opening-tip-btn" id="tipTableBtn">SPILL THE BEANS ↓</button>
       </div>
 
-      <!-- Section 4: The Coffee Cup Reveal Copy (appears cleanly beside/above the bean-made cup) -->
+      <!-- Appears over the cleared coffee-powder center once the container spill settles -->
       <div class="cup-reveal-copy" id="cupRevealCopy">
         <span class="tactile-kicker"><i class="lime-dot"></i> SLOW-STEEPED COLD BREW</span>
         <h1>A GOOD DAY<br>STARTS <em>SOMEWHERE.</em></h1>
         <p>A little coffee. A little chaos. A lot of happiness.</p>
         <div class="cup-reveal-actions">
           <a class="tactile-btn tactile-btn--espresso" href="#shop" data-nav-scatter>
-            SPILL INTO THE MENU <span>↓</span>
+            EXPLORE THE MENU <span>↓</span>
           </a>
-          <button type="button" class="replay-btn" id="replayOpeningBtn">↻ Replay beans</button>
+          <button type="button" class="replay-btn" id="replayOpeningBtn">↻ Replay intro</button>
         </div>
       </div>
 
-      <!-- SECTION 5: ESPRESSO SPLIT TRANSITION (Organic SVG liquid pour & split) -->
+      <!-- Espresso Split Transition into Menu -->
       <div class="espresso-transition-layer" aria-hidden="true">
         <svg id="espressoPourSvg" viewBox="0 0 1000 220" preserveAspectRatio="none">
-          <path id="espressoStreamPath" fill="#2A150D" d="M 240 22 L 240 22 Z" opacity="0"/>
           <path id="espressoPuddlePath" fill="#2A150D" d="M 0 220 L 1000 220 Z"/>
           <path id="espressoCremaPath" fill="none" stroke="#C87D4B" stroke-width="5" stroke-linecap="round" d="M 0 220 L 1000 220" opacity="0"/>
           <circle class="espresso-drop" cx="190" cy="182" r="10" fill="#2A150D" opacity="0"/>
@@ -289,15 +287,8 @@
         <circle cx="1015" cy="214" r="8" fill="#6E3F28" opacity="0.8"/>
       </svg>
 
-      <!-- Tactile scattered beans around the headline -->
-      <div class="final-scattered-beans" aria-hidden="true">
-        <span class="scatter-bean sb-1"></span>
-        <span class="scatter-bean sb-2"></span>
-        <span class="scatter-bean sb-3"></span>
-        <span class="scatter-bean sb-4"></span>
-        <span class="scatter-bean sb-5"></span>
-        <span class="scatter-bean sb-6"></span>
-      </div>
+      <!-- Realistic coffee bean cutouts scattered around the headline (populated via app.js) -->
+      <div class="final-scattered-beans" id="finalScatteredBeans" aria-hidden="true"></div>
 
       <div class="final-spill-content">
         <span class="tactile-kicker"><i class="lime-dot"></i> ONE LAST POUR</span>

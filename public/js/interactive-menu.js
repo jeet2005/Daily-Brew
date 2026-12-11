@@ -5,6 +5,8 @@
  * subtle crema ripple on hover, and bean scatter/jump physics via BeanParticleSystem.
  */
 
+import { createRealisticBeanCollection } from './bean-sprites.js';
+
 const formatINR = value => new Intl.NumberFormat('en-IN').format(value);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const stars = value => {
@@ -28,6 +30,7 @@ export class InteractiveMenu {
     this.bagButtonEl = bagButtonEl;
     this.particles = particles;
     this.toast = toast;
+    this.beanUrls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
 
     this.products = [];
     this.offers = [];
@@ -92,9 +95,9 @@ export class InteractiveMenu {
           <img src="${imgSrc}" alt="${safe(product.name)} bottle photography" loading="lazy" decoding="async">
           <div class="art-crema-wave" aria-hidden="true"></div>
         </div>
-        <span class="floating-svg-bean bean-a" aria-hidden="true"></span>
-        <span class="floating-svg-bean bean-b" aria-hidden="true"></span>
-        <span class="floating-svg-bean bean-c" aria-hidden="true"></span>
+        <img class="floating-bean-cutout bean-a" src="${this.beanUrls[(index * 3) % this.beanUrls.length]}" alt="" aria-hidden="true">
+        <img class="floating-bean-cutout bean-b" src="${this.beanUrls[(index * 3 + 1) % this.beanUrls.length]}" alt="" aria-hidden="true">
+        <img class="floating-bean-cutout bean-c" src="${this.beanUrls[(index * 3 + 2) % this.beanUrls.length]}" alt="" aria-hidden="true">
         <span class="card-index">0${index + 1} // ${hazelnut ? 'HAZELNUT' : 'CLASSIC'}</span>
         <span class="card-offer-pill">${safe(tag)}</span>
         <span class="card-inspect-hint">TAP TO INSPECT &amp; SCATTER BEANS ↗</span>

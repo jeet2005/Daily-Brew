@@ -68,17 +68,19 @@ button, input { font: inherit; }
   z-index: 60;
 }
 
-/* Navigation */
+/* Navigation — sits lightly over the edge-to-edge bean bed */
 .tactile-nav {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 40;
-  height: 74px;
+  height: 70px;
   padding: 0 5vw;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(250, 243, 232, 0.88);
+  background: rgba(250, 243, 232, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(36, 21, 14, 0.1);
@@ -301,16 +303,16 @@ button, input { font: inherit; }
 }
 .tactile-text-link:hover { color: var(--espresso); border-bottom-color: var(--espresso); }
 
-/* SECTIONS 1-4: OPENING COFFEE BEAN UNIVERSE & BEAN CUP REVEAL */
+/* SECTIONS 1-5: OPENING COFFEE BEAN SEA -> FINGER TRACE -> PHYSICAL SPILL */
 .opening-section {
   position: relative;
-  min-height: calc(100svh - 74px);
+  min-height: 100svh;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 40px 6vw 160px;
+  justify-content: center;
+  padding: 94px 24px 160px;
   overflow: hidden;
-  background: var(--ivory);
+  background: #3B2012;
 }
 
 .opening-canvas {
@@ -360,16 +362,17 @@ button, input { font: inherit; }
 }
 .opening-tip-btn:hover { transform: translateY(-2px); }
 
-/* Bean Cup Reveal Headline Block */
+/* Settled Editorial Headline Block over the cleared powder & parchment center */
 .cup-reveal-copy {
   position: relative;
   z-index: 5;
-  width: min(520px, 46vw);
-  padding: 28px 30px;
-  border-radius: 28px;
-  background: rgba(255, 251, 244, 0.78);
-  border: 1.5px solid rgba(36, 21, 14, 0.12);
-  box-shadow: 0 22px 48px rgba(36, 21, 14, 0.09);
+  width: min(560px, 100%);
+  text-align: center;
+  padding: 32px 34px;
+  border-radius: 26px;
+  background: rgba(255, 251, 244, 0.92);
+  border: 1.5px solid rgba(36, 21, 14, 0.16);
+  box-shadow: 0 24px 56px rgba(24, 11, 5, 0.28);
   opacity: 0;
   transform: translateY(24px);
   pointer-events: none;
@@ -379,6 +382,9 @@ button, input { font: inherit; }
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+.cup-reveal-copy .cup-reveal-actions {
+  justify-content: center;
 }
 .cup-reveal-copy h1 {
   margin: 14px 0 14px;
@@ -598,34 +604,22 @@ button, input { font: inherit; }
   transform: translateX(14px);
 }
 
-/* Floating tactile CSS coffee beans on card hover */
-.floating-svg-bean {
+/* Realistic photographic coffee bean cutouts on product cards */
+.floating-bean-cutout {
   position: absolute;
-  width: 18px;
-  height: 24px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--caramel), var(--espresso));
-  box-shadow: 2px 5px 10px rgba(36, 21, 14, 0.28);
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
   pointer-events: none;
   transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.floating-svg-bean::after {
-  content: "";
-  position: absolute;
-  left: 48%;
-  top: 14%;
-  width: 2px;
-  height: 72%;
-  background: #1A0C06;
-  transform: rotate(12deg);
-}
-.bean-a { left: 14%; top: 22%; transform: rotate(-28deg); }
-.bean-b { right: 14%; top: 34%; transform: rotate(35deg) scale(0.85); }
-.bean-c { left: 20%; bottom: 18%; transform: rotate(60deg) scale(0.9); }
+.bean-a { left: 11%; top: 20%; transform: rotate(-28deg); }
+.bean-b { right: 11%; top: 32%; transform: rotate(35deg) scale(0.88); }
+.bean-c { left: 18%; bottom: 16%; transform: rotate(60deg) scale(0.92); }
 
-.menu-card:hover .bean-a { transform: translate(-6px, -12px) rotate(-52deg) scale(1.1); }
-.menu-card:hover .bean-b { transform: translate(8px, -10px) rotate(68deg) scale(1); }
-.menu-card:hover .bean-c { transform: translate(-4px, 8px) rotate(22deg) scale(1.05); }
+.menu-card:hover .bean-a { transform: translate(-6px, -11px) rotate(-52deg) scale(1.08); }
+.menu-card:hover .bean-b { transform: translate(7px, -9px) rotate(68deg) scale(0.98); }
+.menu-card:hover .bean-c { transform: translate(-4px, 7px) rotate(22deg) scale(1.04); }
 
 .card-index {
   position: absolute;
@@ -1080,30 +1074,18 @@ button, input { font: inherit; }
   inset: 0;
   pointer-events: none;
 }
-.scatter-bean {
+.scatter-bean-img {
   position: absolute;
-  width: 24px;
-  height: 32px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--caramel), var(--espresso));
-  box-shadow: 3px 6px 12px rgba(36, 21, 14, 0.24);
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
 }
-.scatter-bean::after {
-  content: "";
-  position: absolute;
-  left: 48%;
-  top: 14%;
-  width: 2.2px;
-  height: 72%;
-  background: #1A0C06;
-  transform: rotate(10deg);
-}
-.sb-1 { left: 12%; top: 22%; transform: rotate(25deg); }
-.sb-2 { left: 19%; top: 56%; transform: rotate(-42deg) scale(0.85); }
-.sb-3 { left: 28%; top: 14%; transform: rotate(70deg) scale(0.75); }
-.sb-4 { right: 14%; top: 24%; transform: rotate(-30deg); }
-.sb-5 { right: 20%; top: 58%; transform: rotate(48deg) scale(0.9); }
-.sb-6 { right: 29%; top: 16%; transform: rotate(-65deg) scale(0.75); }
+.sb-1 { left: 10%; top: 20%; transform: rotate(25deg); }
+.sb-2 { left: 17%; top: 56%; transform: rotate(-42deg) scale(0.88); }
+.sb-3 { left: 27%; top: 13%; transform: rotate(70deg) scale(0.78); }
+.sb-4 { right: 12%; top: 22%; transform: rotate(-30deg); }
+.sb-5 { right: 18%; top: 56%; transform: rotate(48deg) scale(0.92); }
+.sb-6 { right: 27%; top: 14%; transform: rotate(-65deg) scale(0.8); }
 
 .final-spill-content {
   position: relative;
@@ -1309,13 +1291,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 
 @media (max-width: 900px) {
   .opening-section {
-    align-items: flex-start;
-    justify-content: center;
-    padding: 28px 20px 180px;
+    padding: 90px 18px 160px;
   }
   .cup-reveal-copy {
-    width: min(500px, 100%);
-    padding: 22px;
+    padding: 24px 20px;
   }
   .buddy-layout, .story-grid {
     grid-template-columns: 1fr;
@@ -1347,7 +1326,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
     border-top: 1px solid rgba(36, 21, 14, 0.16);
   }
   .tactile-mobile-add > span { font: 700 18px var(--display); }
-  .scatter-bean { display: none; }
+  .scatter-bean-img { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
