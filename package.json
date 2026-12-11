@@ -3,6 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "description": "Daily Brew intern take-home: Brew Buddy, product page and order support console",
-  "scripts": { "start": "node server.js", "dev": "node server.js", "generate-orders": "node scripts/generate-orders.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "generate-orders": "node scripts/generate-orders.js",
+    "seed": "node scripts/seed-mongo.js",
+    "compare": "node eval/compare.js",
+    "bench:mongo": "node scripts/bench-mongo.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.0"
+  }
 }

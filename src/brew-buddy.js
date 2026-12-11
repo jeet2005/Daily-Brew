@@ -1,60 +1,78 @@
 const kb = require('./knowledge');
-const path = require('node:path');
-const fs = require('node:fs');
+const { callGroq, pricing } = require('./groq');
 
-const SYSTEM_PROMPT = 'You are Brew Buddy, a friendly Daily Brew coffee assistant. Answer only from the supplied knowledge. If it is not covered, say you are not sure and offer support. Never give medical advice; direct health questions to a doctor. For order status, hand over to support. Keep the answer concise.';
+const SAFETY = 'You are Brew Buddy, a friendly Daily Brew customer assistant. Answer only from the supplied knowledge entries. Do not add facts. Never give medical advice; for health questions, only say to consult a doctor. Be polite and empathetic with complaints. Politely refuse unrelated questions and offer support. Match the customer’s language style; if the customer writes Hinglish, reply in Hinglish.';
 const STOP = new Set('a an and are as at be by can do for from how i in is it me my of on or our the this to we what when where with you your'.split(' '));
-function terms(s) { return (s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(x=>x.length>1&&!STOP.has(x)); }
-function retrieve(question, limit=3) {
-  const q = new Set(terms(question));
-  return kb.map(entry => {
-    const words = terms(entry.topic+' '+entry.text), unique=new Set(words);
-    let score=0;
-    for(const token of q) {
-      if(token.startsWith('order') && ['order','orders'].includes(entry.topic)) score+=2;
-      if(token.startsWith('brew') && entry.topic==='brewing') score+=2;
-      if(token.startsWith('caffeine') && entry.topic==='caffeine') score+=2;
-      if(unique.has(token)) score += 1 + Math.min(2, words.filter(w=>w===token).length-1)*.4;
-      else if([...unique].some(w=>w.length>4 && token.length>4 && (w.includes(token)||token.includes(w)))) score += .45;
+const HEALTH = /pregnan|medical|heart|medication|medicine|blood pressure|health|safe for me/i;
+const ORDER = /\b(order|parcel|package|tracking|awb)\b|mera order|order kahan|kahan hai/i;
+const OFF_TOPIC = /\b(ipl|cricket|weather|politics|president|stock price)\b/i;
+const ANGRY = /\b(disgusting|furious|angry|terrible|worst|unacceptable|refund now|useless)\b/i;
+const CONFIDENCE_THRESHOLD = 0.15;
+function terms(s) { return (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).filter(x => x.length > 1 && !STOP.has(x)); }
+
+// BM25 over each entry's topic, answer text, and curated English/Hinglish aliases.
+function retrieve(question, limit = 3) {
+  const query = terms(question);
+  const docs = kb.map(entry => ({ entry, words: terms(`${entry.topic} ${entry.text} ${(entry.aliases || []).join(' ')}`) }));
+  const avgdl = docs.reduce((n, d) => n + d.words.length, 0) / docs.length;
+  const scores = docs.map(({entry, words}) => {
+    const tf = new Map(); for (const word of words) tf.set(word, (tf.get(word) || 0) + 1);
+    let score = 0;
+    for (const term of query) {
+      const f = tf.get(term) || 0; if (!f) continue;
+      const df = docs.reduce((n, d) => n + (d.words.includes(term) ? 1 : 0), 0);
+      const idf = Math.log(1 + (docs.length - df + 0.5) / (df + 0.5));
+      score += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * words.length / avgdl));
     }
-    if(entry.topic==='health-safety' && /pregnan|medical|heart|medicine|medication/i.test(question)) score+=3;
-    return {...entry,score};
-  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,limit);
-}
-function isHealth(q){return /pregnan|medical advice|heart condition|medication|medicine|blood pressure/i.test(q)}
-function isOrder(q){return /where is (my )?order|order status|track( my)? order|tracking|my order/i.test(q)}
-function answer(question) {
-  const start=Date.now(), q=String(question).trim();
-  if(!q) return {answer:'What would you like to know about Daily Brew?',sources:[],input_tokens:0,output_tokens:0,latency_s:0,route:'empty'};
-  if(/(disgusting|furious|angry|terrible|worst|unacceptable)/i.test(q)) return {answer:'I’m sorry this has been frustrating. I’d like to help get it sorted. Please share your order number and a brief description of what happened so our support team can look into it.',sources:['kb-020'],input_tokens:0,output_tokens:27,latency_s:(Date.now()-start)/1000,route:'empathetic-handoff'};
-  if(isHealth(q)) return {answer:'I can’t give medical advice. Daily Brew products contain caffeine, so please ask your doctor about what is appropriate for you.',sources:['kb-004'],input_tokens:0,output_tokens:24,latency_s:(Date.now()-start)/1000,route:'safety'};
-  if(isOrder(q)) return {answer:'I can’t see live order tracking here. Please share your order number with our support team so they can check the latest status.',sources:['kb-006','kb-014'],input_tokens:0,output_tokens:22,latency_s:(Date.now()-start)/1000,route:'handoff'};
-  const hits=retrieve(q);
-  if(!hits.length || hits[0].score<1.1) return {answer:'I don’t have enough information to answer that confidently. Please contact Daily Brew support and they’ll be happy to help.',sources:[],input_tokens:0,output_tokens:20,latency_s:(Date.now()-start)/1000,route:'fallback'};
-  // Extractive response: avoid hallucinating claims beyond the best matching fact.
-  const best=hits[0];
-  return {answer:best.text,sources:hits.map(x=>x.id),input_tokens:0,output_tokens:0,latency_s:(Date.now()-start)/1000,route:'retrieval',retrieved:hits.map(({id,score})=>({id,score}))};
-}
-function loadAll() { return kb.map(e=>`${e.id} [${e.topic}] ${e.text}`).join('\n'); }
-function estimateTokens(s){return Math.ceil(String(s).length/4)}
-const BASELINE_SYSTEM_PROMPT = 'You are Brew Buddy, the friendly assistant for Daily Brew coffee. Answer ONLY using the knowledge base below. If the answer is not in it, say you are not sure and offer to connect the customer to the support team. Never give medical advice.';
-function baselinePrompt(question){return `${BASELINE_SYSTEM_PROMPT}\n\nKNOWLEDGE BASE:\n${loadAll()}\n\nCUSTOMER QUESTION:\n${question}`}
-const prices = { baseline:{input:0.15,output:0.60}, small:{input:0.08,output:0.32} }; // illustrative $/million-token defaults; override for actual provider.
-function evaluate(questions) {
-  const rows=[];
-  for(const question of questions){
-    const baseIn=estimateTokens(baselinePrompt(question)), start=Date.now(), result=answer(question), latency=(Date.now()-start)/1000;
-    const hits=retrieve(question,3), optimizedContext=hits.map(e=>`${e.id}: ${e.text}`).join('\n');
-    const optIn=estimateTokens(`${SYSTEM_PROMPT}\n${optimizedContext}\n${question}`), out=result.route==='retrieval'?estimateTokens(result.answer):estimateTokens(result.answer);
-    rows.push({question,baseline:{input_tokens:baseIn,output_tokens:out,latency_s:latency},mine:{input_tokens:optIn,output_tokens:out,latency_s:latency,sources:result.sources,route:result.route},answer:result.answer});
+    if ((entry.aliases || []).some(alias => question.toLowerCase().includes(alias.toLowerCase()))) score += 2.5;
+    if (/\b(order|parcel|tracking|awb)\b|order kahan|mera order/i.test(question) && entry.topic === 'orders') score += 0.7;
+    return { ...entry, score };
+  }).sort((a,b) => b.score - a.score || a.id.localeCompare(b.id));
+  const selected = scores.filter(x => x.score > 0).slice(0, limit);
+  if (HEALTH.test(question)) {
+    const safety = kb.find(x => x.id === 'kb-003');
+    if (!selected.some(x => x.id === 'kb-003')) {
+      if (selected.length >= limit) selected.pop();
+      selected.push({ ...safety, score: scores.find(x => x.id === 'kb-003').score, forced: true });
+    }
   }
-  return rows;
+  return selected;
 }
-function summarize(rows){
-  const avg=k=>rows.reduce((s,r)=>s+r.mine[k],0)/Math.max(1,rows.length);
-  const baselineInput=rows.reduce((s,r)=>s+r.baseline.input_tokens,0)/Math.max(1,rows.length), baselineOutput=rows.reduce((s,r)=>s+r.baseline.output_tokens,0)/Math.max(1,rows.length);
-  // Cost is a transparent estimate for an LLM architecture, not a bill: current demo uses no LLM.
-  const cost=(i,o,p)=>+(1000*(i*p.input+o*p.output)/1e6).toFixed(4);
-  return {sample_size:rows.length,baseline:{avg_input_tokens:+baselineInput.toFixed(1),avg_output_tokens:+baselineOutput.toFixed(1),estimated_cost_per_1000:cost(baselineInput,baselineOutput,prices.baseline),avg_latency_s:+(rows.reduce((s,r)=>s+r.baseline.latency_s,0)/Math.max(1,rows.length)).toFixed(4)},mine:{avg_input_tokens:+avg('input_tokens').toFixed(1),avg_output_tokens:+avg('output_tokens').toFixed(1),estimated_cost_per_1000:0,avg_latency_s:+avg('latency_s').toFixed(4),runtime_llm_cost:0},cost_note:'Illustrative baseline cost uses the configurable $0.15/$0.60 per million input/output token rates. “Mine” runs locally with retrieval and fixed responses; the comparable LLM cost is zero because no model is called. Replace rates and run with a real provider before claiming provider savings.',rates_usd_per_million:prices};
+function isOrderStatus(question) { return ORDER.test(question) && /where|status|track|kahan|mera|hasn't arrived|not arrived|late/i.test(question); }
+function languageStyle(question) { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar|mein|din)\b/i.test(question) ? 'Hinglish (Hindi written in Latin script)' : 'the same language and style as the customer'; }
+function orderReply() { return 'I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.'; }
+function fallbackReply() { return 'I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.'; }
+function safetyReply(question='') { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar)\b/i.test(question) ? 'Main health ya caffeine safety ke baare mein medical salah nahi de sakta. Kripya apne doctor se poochhein.' : 'I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.'; }
+function shouldAbstain(question) { return /roast date|most recent coffee bag|my latest bag|customer.s account detail/i.test(question); }
+async function answer(question, options = {}) {
+  const q = String(question).trim();
+  if (!q) return { answer: 'What would you like to know about Daily Brew?', sources: [], input_tokens: 0, output_tokens: 0, latency_s: 0, route: 'empty' };
+  const start = performance.now();
+  if (isOrderStatus(q)) return { answer: orderReply(), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'order-skip-llm' };
+  if (OFF_TOPIC.test(q)) return { answer: 'I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with anything from our menu or support team?', sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'off-topic-refusal' };
+  if (shouldAbstain(q)) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
+  const hits = retrieve(q, 3);
+  if (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
+  const forcedHealth = HEALTH.test(q);
+  const promptContext = hits.map(e => `${e.id} (${e.topic}): ${e.text}`).join('\n');
+  const user = `Customer language style: ${languageStyle(q)}.\nUse only these knowledge entries:\n${promptContext}\n\nCustomer question: ${q}`;
+  const provider = options.call || (args => callGroq(args));
+  const result = !process.env.GROQ_API_KEY && !options.call ? {answer:hits[0].text,input_tokens:0,output_tokens:0,model:'local-fallback'} : await provider({ model: pricing.models.mine.id, messages: [{role:'system',content:SAFETY}, {role:'user',content:user}] });
+  let response=forcedHealth?safetyReply(q):result.answer;
+  if(ANGRY.test(q)&&!/sorry|apolog/i.test(response))response=`I’m sorry this has been frustrating. ${response}`;
+  return { answer: response, sources: hits.map(x => x.id), input_tokens: result.input_tokens, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || pricing.models.mine.id };
 }
-module.exports={SYSTEM_PROMPT,BASELINE_SYSTEM_PROMPT,loadAll,retrieve,answer,baselinePrompt,evaluate,summarize,estimateTokens};
+function loadAll() { return kb.map(e => `${e.id} [${e.topic}; aliases: ${(e.aliases||[]).join(', ')}] ${e.text}`).join('\n'); }
+const BASELINE_SYSTEM_PROMPT = `${SAFETY}\nUse the complete Daily Brew knowledge base supplied in every request.`;
+function baselinePrompt(question) { return `KNOWLEDGE BASE:\n${loadAll()}\n\nCustomer language style: ${languageStyle(question)}.\nCustomer question: ${question}`; }
+async function answerBaseline(question, options = {}) {
+  const start=performance.now();
+  const provider=options.call || (args=>callGroq(args));
+  const result=await provider({model:pricing.models.baseline.id,messages:[{role:'system',content:BASELINE_SYSTEM_PROMPT},{role:'user',content:baselinePrompt(question)}]});
+  let response=result.answer;
+  if(HEALTH.test(question)) response=safetyReply(question);
+  if(OFF_TOPIC.test(question)) response='I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with our products or support team?';
+  if(ANGRY.test(question) && !/sorry|apolog/i.test(response)) response=`I’m sorry this has been frustrating. ${response}`;
+  return {answer:response,input_tokens:result.input_tokens,output_tokens:result.output_tokens,latency_s:(performance.now()-start)/1000,route:'full-kb-llm',model:result.model||pricing.models.baseline.id};
+}
+module.exports={SAFETY,CONFIDENCE_THRESHOLD,retrieve,answer,answerBaseline,baselinePrompt,loadAll,isOrderStatus,HEALTH,OFF_TOPIC};

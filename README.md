@@ -1,55 +1,72 @@
-# Daily Brew — three-part take-home demo
+# Daily Brew
 
-A dependency-free Node.js demo that builds the three assignment parts:
+I built a small three-part coffee-commerce demo: Brew Buddy, a product page, and a support order desk. The sample customers, orders, product reviews, and ticket text are synthetic.
 
-1. **Part B (mandatory):** Brew Buddy with a local knowledge base, top-three keyword retrieval, safety/order handoffs, a 20-question evaluation set and a transparent token/cost comparison.
-2. **Part A:** responsive, JSON-driven product page with date-aware configurable offer banner/discount, product FAQs and review snippets.
-3. **Part C:** support order desk with searchable order/AWB/phone data, customer order history, open-ticket context, late-shipment flag and editable suggested reply.
+## Run it
 
-All products, orders, customers and reviews are fictional demo data. `data/orders.csv` starts with the assignment examples; run `npm run generate-orders` to replace it with about 1,000 deterministic synthetic rows.
+Requirements: Node.js 20+ and npm. Configure a MongoDB Atlas database and network access to use Mongo-backed mode; the static site, CSV fallback, local Brew Buddy fallback, and automated tests also work without Atlas or a Groq key.
 
-## Run in under 5 minutes
-
-Requires Node.js 18+ and no package install.
-
-```bash
+```powershell
+npm ci
+Copy-Item .env.example .env
+# Set MONGODB_URI to your Atlas connection string in .env.
+# Add GROQ_API_KEY only if you want live model answers/comparison.
+npm run generate-orders
+npm run seed
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the storefront and [http://localhost:3000/support.html](http://localhost:3000/support.html) for the support desk. Search for `9876500011`, `DB10231`, or `DL883201`. Ask Brew Buddy about brewing, storage, caffeine, or order status. Press Ctrl+C to stop.
+Open [http://localhost:3000](http://localhost:3000) and [http://localhost:3000/support.html](http://localhost:3000/support.html). If Atlas is not configured or reachable, the server logs that it is using CSV in-memory mode. In Atlas, create a database user and allow your current IP in Network Access before connecting. Without `GROQ_API_KEY`, Brew Buddy uses its grounded local fallback; `npm run compare` stops with a clear message and does not write fake benchmark results. Set `TODAY=YYYY-MM-DD` in `.env` for stable delivery-age demos. The order generator uses that date and a fixed seed.
 
-Optional: `npm run generate-orders` creates 1,000 additional realistic-looking synthetic rows before start. The script is deterministic and replaces `data/orders.csv`.
+## Part B: Brew Buddy and measurements
 
-## Brew Buddy design and cost
+I preserve the full-context baseline in `baseline.py` and implement the same Groq chat-completions protocol in `src/groq.js`. The baseline sends all 20 KB entries to the larger model. The optimized path uses BM25 scoring over each entry's text, topic, and curated English/Hinglish aliases, supplies up to three matches, always includes `kb-003` for health questions, and skips the model for live order-status questions. Low-confidence/account-specific and off-topic questions abstain. The model system prompt restricts answers to the supplied facts, asks for polite handling, and asks the model to match the customer's language style.
 
-`baseline.py` preserves the assignment's naïve architecture: it puts the full KB into every provider prompt. `src/brew-buddy.js` implements the improved local path: rank entries by simple token overlap, pass only up to three entries to the answer path, and bypass generation for order status, medical/safety, and unknown questions. Keyword retrieval was chosen to keep this demo inspectable and key-free; BM25 or embeddings would improve paraphrase recall at greater setup cost. The demo response is extractive/fixed, so the runtime makes **no LLM calls** and has zero provider charges.
+Groq's model page now lists `openai/gpt-oss-120b` at $0.33/M input and $0.71/M output tokens, and `openai/gpt-oss-20b` at $0.17/M input and $0.36/M output. I use those current listed models for baseline and mine. The previously suggested `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` were deprecated for developer-tier use with an August 16, 2026 shutdown date. Prices and IDs are in [config/pricing.json](config/pricing.json), checked 2026-12-11 against [Groq's model pricing page](https://console.groq.com/docs/models) and [Groq's deprecation notice](https://console.groq.com/docs/changelog).
 
-The eval runner reports exact character/4 token estimates and timing for local functions. It also provides an *illustrative* provider-cost estimate for the baseline using configurable example rates of $0.15/M input and $0.60/M output tokens; those rates are placeholders, not a claim about a particular model or a measured bill. There is intentionally no fabricated baseline-vs-model quality score. Review `eval/expected.md` against outputs and mark quality manually before submission. To use a provider, implement `call_llm(system,user)` in `baseline.py` and record real provider-returned usage; keep `OPENAI_API_KEY` (or another secret) in the environment, never in the repo. Spend should remain below ₹200.
+For cost conversion I use 1 USD = 92.735723 INR, the displayed rate for 2026-12-11 from [Upstox's USD/INR converter](https://upstox.com/currency-converter/usd-to-inr/). This is a dated reference rate; a card or billing rate may differ. The configured maximum benchmark spend is $1.00 (about ₹92.74 at that reference rate), below the assignment's ₹200 limit. The comparison reads actual provider `prompt_tokens` and `completion_tokens`; there is no characters-per-token estimate. Groq automatically caches some prompts, does not provide a switch to disable its provider cache, and reports cached tokens for discounted cost accounting. The app has no response cache; observed latency may include provider cache effects.
 
-Run the local evaluation:
+Cost formula:
 
-```bash
-node eval/run.js
+```text
+Rs per 1,000 questions =
+  (average input_tokens × price_in + average output_tokens × price_out)
+  / 1,000,000 × 1,000 × USD-to-INR rate
 ```
 
-It writes `eval/results.json`, prints token/cost estimates and sample routes. Do not present these estimates as provider benchmarks. For a real comparison, run both the untouched full-context baseline and your provider-backed version on all questions, use returned token counts and the same rate card, and manually score the answers against `eval/expected.md`.
+### Results
 
-## Offers and product data
+I skipped the live comparison because this checkout had no `GROQ_API_KEY` or `.env`. No measured results are available yet, so I do not report token, latency, cost, or quality numbers here. Run `npm run compare` after adding a key locally. It writes one result JSON per version and a CSV scoring sheet with empty hand-score columns. The README table stays pending until the answers have been reviewed and scored by hand.
 
-Edit `data/products.json` to change the page content. Offers live in `data/offers.json`; the offer only renders when the current timestamp is at or after `startsAt` and before `endsAt`. The included `BREW15` sample date range is intentionally active today (11 Dec 2026, assignment environment) and expires on 1 Jan 2027 IST. The discount code and fine print are configurable content; this demo does not validate a checkout or redeem the code.
+| Version | Avg input tokens | Avg output tokens | Est. cost / 1,000 questions (Rs) | Avg latency (s) | Good answers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline (`openai/gpt-oss-120b`) | pending | pending | pending | pending | pending manual score |
+| Mine (`openai/gpt-oss-20b`; order-status route may skip) | pending | pending | pending | pending | pending manual score |
 
-## Support data and scaling to 1 lakh orders
+## Part A: product page
 
-The browser calls `/api/orders?q=...` and `/api/tickets`; order searches currently load and filter the small CSV in memory. Replies are suggestions only, are editable before copying, and are never sent. For a lakh orders, import the CSV into SQLite/Postgres and index `order_id`, normalized `customer_phone`, `awb`, and `pincode`; query those indexed columns instead of reading/scanning the entire file. Add pagination and access controls/audit logs for production. Keep exact full phone and address data limited to authorized support staff.
+Product copy lives in `data/products.json`; both Classic and Hazelnut Cold Brew use the same rendering template. `data/offers.json` drives the offer banner and discounted price. Instants with a numeric UTC offset are compared directly, so an IST start is inclusive and an IST end is exclusive. Use `/?now=2026-12-10T23:59:00%2B05:30` to preview a chosen instant; the three before/start/end boundary cases are covered by `node:test`. The product detail view handles absent ratings, review previews, FAQs, benefits, and ingredient/serving fields. On a narrow screen, the add-to-bag button stays visible while scrolling product details.
 
-## Dubai / UAE follow-on
+For a safe live-store release, publish to a preview/staging theme first; check prices, offer start/end instants, mobile layout, keyboard/screen-reader use, and checkout behavior with test products; enable the banner behind a feature flag with a kill switch; then roll out to a small audience. Keep the prior theme and offer configuration ready for immediate rollback.
 
-Treat UAE as a separate storefront locale and operational configuration: display prices in AED, localize copy into English and Arabic with right-to-left layout support, configure UAE-specific delivery estimates, couriers, support hours, taxes and returns, and attach offer start/end times to the chosen store timezone. Keep a single product content source with locale-specific fields. Do not copy India delivery promises or rupee offers into UAE; validate the rules with local operations/legal teams before launch.
+## Part C: support desk and MongoDB
 
-## One-week next steps
+The support service uses the official MongoDB Node.js driver and connects to MongoDB Atlas with `MONGODB_URI`. In Atlas, create a database and database user, add your client IP to Network Access, copy the `mongodb+srv://` connection string into the ignored local `.env`, and URL-encode special characters in the password. Then run `npm run generate-orders` and `npm run seed`. The connection string is a secret: keep it out of Git and chat. The seed command imports orders and tickets and creates indexes for unique `order_id`, `awb`, and `{customer_phone: 1, created_at: -1}`. Searches normalize phone numbers (including `+91` and punctuation), order IDs, and AWBs. Open ticket cases include the customer's latest order and an editable reply suggestion; late-shipment and multiple-open-ticket flags use the configured `TODAY` date. Replies are never sent automatically.
 
-First connect the assistant to a chosen inexpensive provider behind a small adapter, add real usage/cost logging, and manually grade the 20-case set plus paraphrase and adversarial checks. Improve retrieval with BM25 and add confidence thresholds. Then replace CSV demo data with indexed SQLite, add staff authentication and audit history, and test offer boundaries, accessibility, mobile, and real checkout integration in staging. Never expose customer lookup without authorization.
+If MongoDB is absent or unreachable, the web app clearly logs that it has fallen back to CSV in-memory mode. `data/orders.csv` is generated deterministically with 1,000 rows while preserving the original four example orders; `data/tickets.csv` contains about 40 rows with repeat customers.
 
-## AI notes
+### Would search still be fast with 1 lakh orders?
 
-See [AI_NOTES.md](AI_NOTES.md) for mistakes caught and a human decision that rejected a tempting but unsupported implementation suggestion. Raw model/session transcripts are not included: this demo was produced in a coding-agent session without a clean, exportable transcript artifact. Do not misrepresent this note as a raw transcript; request the actual session export before adding one.
+I have not put timing or execution-plan numbers here: this environment did not have the Atlas connection string, so a real 100,000-document `explain("executionStats")` run was not possible. `npm run bench:mongo` creates a temporary 100,000-order collection, builds the three lookup indexes, prints each actual winning stage and execution statistics, then drops the temporary collection. I will add its output here after it has run against MongoDB; I do not infer latency from index presence alone.
+
+## UAE follow-on
+
+For a second country, I would keep the product content shared but add locale-specific English and Arabic copy, right-to-left presentation, AED prices, and UAE delivery, courier, tax, returns, and support-hour configuration. Offers should use explicitly configured store time zones. I would validate the local operational and legal rules before enabling that market rather than reusing India-specific delivery promises.
+
+## If I had another week
+
+I would first run and hand-score the 20-question set against the live baseline and optimized assistant, then tune retrieval from the misses. Next I would run the 100k MongoDB explain benchmark, add pagination and access auditing to the support console, and expand keyboard, screen-reader, and cross-browser checks. Before a store launch, I would connect the product page to a staging checkout and verify the offer is actually enforced server-side.
+
+## Checks and session notes
+
+Run `npm test` for the automated unit tests. `ai-logs/README.md` explains where to place genuine exported session logs; no transcript is included or fabricated. `ai-logs/AI_MISTAKES_DRAFT.md` is a factual draft of mistakes detected during this work. I have left `AI_NOTES.md` for the candidate to write.

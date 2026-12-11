@@ -1,0 +1,14 @@
+{
+  "source": "https://console.groq.com/docs/models",
+  "checked_on": "2026-12-11",
+  "currency": "USD",
+  "usd_to_inr": 92.735723,
+  "fx_source": "https://upstox.com/currency-converter/usd-to-inr/",
+  "fx_checked_on": "2026-12-11",
+  "max_run_usd": 1.00,
+  "models": {
+    "baseline": { "id": "openai/gpt-oss-120b", "input_usd_per_million": 0.33, "cached_input_usd_per_million": 0.165, "output_usd_per_million": 0.71 },
+    "mine": { "id": "openai/gpt-oss-20b", "input_usd_per_million": 0.17, "cached_input_usd_per_million": 0.085, "output_usd_per_million": 0.36 }
+  },
+  "monthly_budget_inr": 200
+}

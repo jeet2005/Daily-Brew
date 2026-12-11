@@ -1,1 +1,4 @@
-id: kb-013\ntopic: shipping\ntext: "Delivery estimates are business days and begin after dispatch. Remote pin codes and public holidays can add time. Tracking is shared when the order ships."\n
+id: kb-013
+topic: shipping
+aliases: ["shipping fee","delivery charges","delivery estimate"]
+text: "Delivery estimates are business days and begin after dispatch. Remote pin codes and public holidays can add time. Tracking is shared when the order ships. Shipping charges are shown at checkout before payment."

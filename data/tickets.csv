@@ -2,3 +2,40 @@ ticket_id,customer_phone,created_at,channel,message,status
 T501,9876500011,2026-11-26T11:00:00,whatsapp,"Where is my order?",open
 T502,9876500033,2026-11-26T12:30:00,email,"I never got my coffee, refund please",open
 T503,9876500044,2026-12-06T09:14:00,web,"Tracking has not moved since dispatch",open
+T604,9876501004,2026-12-07T12:00:00,email,Can you check when this will ship?,open
+T605,9876501005,2026-12-06T12:00:00,web,I would like to ask about a refund.,open
+T606,9876501006,2026-12-05T12:00:00,whatsapp,I would like to ask about a refund.,open
+T607,9876501007,2026-12-04T12:00:00,email,One bottle arrived leaking.,open
+T608,9876501008,2026-12-03T12:00:00,web,Where is my order?,open
+T609,9876501009,2026-12-02T12:00:00,whatsapp,The courier says delivered but I cannot find it.,open
+T610,9876501000,2026-12-01T12:00:00,email,My tracking has not changed.,open
+T611,9876501001,2026-11-30T12:00:00,web,My tracking has not changed.,open
+T612,9876501002,2026-11-29T12:00:00,whatsapp,My tracking has not changed.,open
+T613,9876501003,2026-11-28T12:00:00,email,I would like to ask about a refund.,open
+T614,9876501004,2026-11-27T12:00:00,web,Where is my order?,open
+T615,9876501005,2026-11-26T12:00:00,whatsapp,Where is my order?,open
+T616,9876501006,2026-11-25T12:00:00,email,Can you check when this will ship?,open
+T617,9876501007,2026-11-24T12:00:00,web,My tracking has not changed.,open
+T618,9876501008,2026-11-23T12:00:00,whatsapp,My tracking has not changed.,open
+T619,9876501009,2026-11-22T12:00:00,email,Can you check when this will ship?,open
+T620,9876501000,2026-12-11T12:00:00,web,I would like to ask about a refund.,open
+T621,9876501001,2026-12-10T12:00:00,whatsapp,Where is my order?,open
+T622,9876501002,2026-12-09T12:00:00,email,My tracking has not changed.,open
+T623,9876501003,2026-12-08T12:00:00,web,The courier says delivered but I cannot find it.,open
+T624,9876501004,2026-12-07T12:00:00,whatsapp,The courier says delivered but I cannot find it.,closed
+T625,9876501005,2026-12-06T12:00:00,email,Can you check when this will ship?,open
+T626,9876501006,2026-12-05T12:00:00,web,The courier says delivered but I cannot find it.,open
+T627,9876501007,2026-12-04T12:00:00,whatsapp,One bottle arrived leaking.,open
+T628,9876501008,2026-12-03T12:00:00,email,The courier says delivered but I cannot find it.,closed
+T629,9876501009,2026-12-02T12:00:00,web,Where is my order?,open
+T630,9876501000,2026-12-01T12:00:00,whatsapp,"I never got my coffee, refund please.",open
+T631,9876501001,2026-11-30T12:00:00,email,The courier says delivered but I cannot find it.,open
+T632,9876501002,2026-11-29T12:00:00,web,Can you check when this will ship?,closed
+T633,9876501003,2026-11-28T12:00:00,whatsapp,The courier says delivered but I cannot find it.,open
+T634,9876501004,2026-11-27T12:00:00,email,The courier says delivered but I cannot find it.,open
+T635,9876501005,2026-11-26T12:00:00,web,Can you check when this will ship?,open
+T636,9876501006,2026-11-25T12:00:00,whatsapp,Can you check when this will ship?,closed
+T637,9876501007,2026-11-24T12:00:00,email,Can you check when this will ship?,open
+T638,9876501008,2026-11-23T12:00:00,web,My tracking has not changed.,open
+T639,9876501009,2026-11-22T12:00:00,whatsapp,Can you check when this will ship?,open
+T640,9999999900,2026-12-11T12:00:00,email,Where is my order?,open
