@@ -1,0 +1,3 @@
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/daily_brew
+GROQ_API_KEY=<your-groq-api-key>
+# Optional: DB_NAME=daily_brew

@@ -1,3 +1,4 @@
+require('../src/local-env');
 const fs=require('node:fs');const path=require('node:path');
 const {answer,answerBaseline}=require('../src/brew-buddy');const{pricing,estimatedCostUsd,estimatedCostPerThousand}=require('../src/groq');
 const root=path.join(__dirname,'..');const questions=fs.readFileSync(path.join(__dirname,'questions.txt'),'utf8').split(/\r?\n/).filter(Boolean);const expected=fs.readFileSync(path.join(__dirname,'expected.md'),'utf8').trim().split(/\r?\n/);

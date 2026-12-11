@@ -4,3 +4,8 @@
 node_modules/
 output/
 *.log
+
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/

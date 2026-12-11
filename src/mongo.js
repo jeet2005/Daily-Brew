@@ -1,4 +1,4 @@
-require('./groq'); // Loads local .env without printing its values.
+require('./local-env'); // Loads local .env without printing its values.
 const { MongoClient } = require('mongodb');
 const { classifyLookup, getOrders, getTickets, normalizeOrder, normalizeTicket, ticketsFor, suggest, flags } = require('./orders');
 let client=null, db=null, state='CSV fallback';

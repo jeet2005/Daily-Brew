@@ -1,0 +1,36 @@
+{
+  "products": [
+    {
+      "id": "classic-cold-brew-6",
+      "name": "Daily Brew Classic Cold Brew",
+      "subtitle": "Slow steeped. Ready when you are.",
+      "size": "200 ml × 6 pack",
+      "price": 540,
+      "mrp": 600,
+      "rating": 4.8,
+      "reviews": 286,
+      "description": "A smooth, slow-steeped medium roast with chocolate and caramel notes. Keep it chilled, pour it over ice, and get on with your day.",
+      "benefits": ["12-hour slow steep", "No added sugar", "Ready to pour"],
+      "ingredients": "Brewed arabica coffee, water.",
+      "serving": "Enjoy chilled over ice. Dilute to taste if you prefer a lighter cup.",
+      "faqs": [
+        {"q":"How should I serve it?","a":"Serve chilled, straight from the bottle or over ice."},
+        {"q":"How much caffeine is in a bottle?","a":"About 150 mg per 200 ml bottle."},
+        {"q":"How long does it keep after opening?","a":"Refrigerate at 2–6°C and finish within 7 days."},
+        {"q":"Does it contain added sugar?","a":"No added sugar. Ingredients: brewed arabica coffee and water."}
+      ],
+      "reviewsPreview": [
+        {"name":"Aarav S.","rating":5,"title":"My weekday fridge staple","text":"Smooth and chocolatey without needing any prep. Great straight over ice."},
+        {"name":"Mira K.","rating":5,"title":"Easy, not too sweet","text":"Love that it is ready when I am. The six-pack disappears quickly."},
+        {"name":"Dev P.","rating":4,"title":"A clean cold brew","text":"Balanced medium roast and a handy bottle size for the commute."}
+      ]
+    },
+    {
+      "id":"hazelnut-cold-brew-6","name":"Daily Brew Hazelnut Cold Brew","subtitle":"Your coffee break, with a nutty twist.","size":"200 ml × 6 pack","price":570,"mrp":630,"rating":4.7,"reviews":142,
+      "description":"A smooth cold brew with a warm hazelnut-inspired flavor. Serve chilled and check the label for full ingredient and allergen information.",
+      "benefits":["Slow steeped coffee","Ready to drink","Keep refrigerated"],"ingredients":"See product label for current ingredients and allergen information.","serving":"Shake gently and serve chilled over ice.",
+      "faqs":[{"q":"How should I serve it?","a":"Serve chilled over ice."},{"q":"Does it contain nuts?","a":"Check the package ingredient and allergen label before drinking."},{"q":"How long after opening?","a":"Refrigerate at 2–6°C and finish within 7 days."},{"q":"Is it ready to drink?","a":"Yes, pour it chilled or over ice."}],
+      "reviewsPreview":[{"name":"Rhea M.","rating":5,"title":"A fun afternoon cup","text":"Nice nutty flavor over ice for an easy afternoon coffee."},{"name":"Kabir T.","rating":4,"title":"Convenient and smooth","text":"Handy bottles for the fridge; check the label if you have allergies."}]
+    }
+  ]
+}

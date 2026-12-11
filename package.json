@@ -10,6 +10,8 @@
     "seed": "node scripts/seed-mongo.js",
     "compare": "node eval/compare.js",
     "bench:mongo": "node scripts/bench-mongo.js",
+    "cf:dev": "wrangler dev",
+    "cf:check": "wrangler deploy --dry-run",
     "test": "node --test"
   },
   "engines": {
@@ -17,5 +19,8 @@
   },
   "dependencies": {
     "mongodb": "^7.10.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }

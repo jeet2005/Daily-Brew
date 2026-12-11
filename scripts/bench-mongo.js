@@ -1,4 +1,4 @@
-require('../src/groq');
+require('../src/local-env');
 const { connectMongo, getDatabase, closeMongo } = require('../src/mongo');
 
 function generated(i) {

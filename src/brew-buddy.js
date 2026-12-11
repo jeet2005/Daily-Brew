@@ -63,7 +63,7 @@ async function answer(question, options = {}) {
   const promptContext = hits.map(e => `${e.id} (${e.topic}): ${e.text}`).join('\n');
   const user = `Customer language style: ${languageStyle(q)}.\nUse only these knowledge entries:\n${promptContext}\n\nCustomer question: ${q}`;
   const provider = options.call || (args => callGroq(args));
-  const result = !process.env.GROQ_API_KEY && !options.call ? {answer:hits[0].text,input_tokens:0,output_tokens:0,model:'local-fallback'} : await provider({ model: pricing.models.mine.id, messages: [{role:'system',content:SAFETY}, {role:'user',content:user}] });
+  const result = !options.call && !process.env.GROQ_API_KEY ? {answer:hits[0].text,input_tokens:0,output_tokens:0,model:'local-fallback'} : await provider({ model: pricing.models.mine.id, messages: [{role:'system',content:SAFETY}, {role:'user',content:user}] });
   let response=forcedHealth?safetyReply(q):result.answer;
   return { answer: response, sources: hits.map(x => x.id), input_tokens: result.input_tokens, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || pricing.models.mine.id };
 }

@@ -1,23 +1,12 @@
-const fs = require('node:fs');
-const path = require('node:path');
-
-// Load a developer's uncommitted .env without adding a dotenv dependency.
-const envPath = path.join(__dirname, '..', '.env');
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
-}
 const pricing = require('../config/pricing.json');
 const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 
-async function callGroq({ model, messages, fetchImpl = fetch, maxRetries = 4, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
-  if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is missing. Add it to the local .env file; do not commit it.');
+async function callGroq({ model, messages, apiKey = process.env.GROQ_API_KEY, fetchImpl = fetch, maxRetries = 4, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  if (!apiKey) throw new Error('GROQ_API_KEY is missing. Add it to the local .env file; do not commit it.');
   for (let attempt = 0; ; attempt++) {
     const response = await fetchImpl(ENDPOINT, {
       method: 'POST',
-      headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ model, messages, temperature: 0, max_completion_tokens: 1024, reasoning_effort: 'low' }),
       signal: AbortSignal.timeout(60000)
     });
