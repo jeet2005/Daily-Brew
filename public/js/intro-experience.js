@@ -1,126 +1,82 @@
-import {
-  createRealisticBeanCollection,
-  createCoffeePowderTile,
-  drawRealisticBean
-} from './bean-sprites.js';
+import { createRealisticBeanCollection, drawRealisticBean } from './bean-sprites.js';
 
 /**
- * Hand-traced continuous fingertip stroke paths for "daily" and "brew" (normalized around 0,0).
+ * Unit-height stroke definitions for "DAILY-" / "BREW" (y down).
  */
-const DAILY_BREW_STROKES = [
-  // "d" bowl + stem
-  [[-64, -36], [-78, -32], [-80, -16], [-68, -10], [-56, -18], [-54, -64], [-54, -10]],
-  // "a" bowl + tail
-  [[-26, -34], [-40, -34], [-44, -18], [-32, -10], [-22, -20], [-22, -36], [-20, -10]],
-  // "i" stem + dot
-  [[-4, -36], [-4, -10]],
-  [[-4, -52], [-3, -50]],
-  // "l" stem
-  [[14, -64], [14, -16], [20, -10]],
-  // "y" cup + descender
-  [[34, -36], [38, -14], [52, -16], [56, -36], [54, 4], [40, 12], [32, 6]],
-  // "b" stem + bowl
-  [[-68, 8], [-68, 60], [-64, 40], [-48, 34], [-42, 46], [-50, 60], [-66, 56]],
-  // "r" stem + shoulder
-  [[-26, 36], [-26, 60], [-24, 42], [-14, 34], [-6, 38]],
-  // "e" loop
-  [[4, 48], [24, 45], [22, 34], [8, 34], [2, 46], [8, 59], [24, 58]],
-  // "w" zig-zag
-  [[38, 35], [44, 60], [54, 40], [64, 60], [74, 35]]
-];
+const GLYPH = {
+  D: { w: 0.8, s: [{ p: [[0, 1], [0, 0], [0.38, 0], [0.68, 0.16], [0.8, 0.5], [0.68, 0.84], [0.38, 1], [0, 1]], c: 1 }] },
+  A: { w: 0.82, s: [{ p: [[0, 1], [0.41, 0], [0.82, 1]] }, { p: [[0.16, 0.64], [0.66, 0.64]] }] },
+  I: { w: 0.2, s: [{ p: [[0.1, 0], [0.1, 1]] }] },
+  L: { w: 0.62, s: [{ p: [[0, 0], [0, 1], [0.62, 1]] }] },
+  Y: { w: 0.8, s: [{ p: [[0, 0], [0.4, 0.5], [0.8, 0]] }, { p: [[0.4, 0.5], [0.4, 1]] }] },
+  '-': { w: 0.45, s: [{ p: [[0.02, 0.56], [0.43, 0.56]] }] },
+  B: { w: 0.74, s: [{ p: [[0, 1], [0, 0], [0.45, 0], [0.66, 0.1], [0.68, 0.26], [0.55, 0.42], [0.38, 0.48], [0, 0.48]], c: 1 }, { p: [[0.38, 0.48], [0.65, 0.56], [0.74, 0.74], [0.65, 0.92], [0.45, 1], [0, 1]], c: 1 }] },
+  R: { w: 0.74, s: [{ p: [[0, 1], [0, 0], [0.45, 0], [0.68, 0.12], [0.7, 0.28], [0.57, 0.43], [0.36, 0.48], [0, 0.48]], c: 1 }, { p: [[0.34, 0.48], [0.74, 1]] }] },
+  E: { w: 0.66, s: [{ p: [[0.66, 0], [0, 0], [0, 1], [0.66, 1]] }, { p: [[0, 0.5], [0.52, 0.5]] }] },
+  W: { w: 1.05, s: [{ p: [[0, 0], [0.24, 1], [0.52, 0.3], [0.8, 1], [1.05, 0]] }] }
+};
 
-function sampleStrokePoints(strokes, scale, cx, cy, stepDist = 3.5) {
-  const segments = [];
-  for (const rawPts of strokes) {
-    const dense = [];
-    for (let i = 0; i < rawPts.length - 1; i++) {
-      const [x0, y0] = rawPts[i];
-      const [x1, y1] = rawPts[i + 1];
-      const sx0 = cx + x0 * scale;
-      const sy0 = cy + y0 * scale;
-      const sx1 = cx + x1 * scale;
-      const sy1 = cy + y1 * scale;
-      const dist = Math.hypot(sx1 - sx0, sy1 - sy0);
-      const steps = Math.max(2, Math.ceil(dist / stepDist));
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        dense.push({ x: sx0 + (sx1 - sx0) * t, y: sy0 + (sy1 - sy0) * t });
-      }
+function spline(p) {
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)];
+    const b = p[i];
+    const c = p[i + 1];
+    const d = p[Math.min(p.length - 1, i + 2)];
+    for (let k = 0; k < 10; k++) {
+      const t = k / 10;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      out.push([0, 1].map(j => 0.5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t3)));
     }
-    if (dense.length) segments.push(dense);
   }
-  return segments;
+  out.push(p[p.length - 1]);
+  return out;
 }
 
-function buildClearingSweepPath(cx, cy, maxR) {
-  const pts = [
-    { x: cx - maxR * 1.15, y: cy + maxR * 0.42 },
-    { x: cx - maxR * 0.42, y: cy + maxR * 0.08 }
-  ];
-  const turns = 2.6;
-  const totalSteps = 84;
-  for (let i = 0; i <= totalSteps; i++) {
-    const t = i / totalSteps;
-    const ang = t * Math.PI * 2 * turns - 0.6;
-    const wobble = Math.sin(ang * 3.1) * 0.12 + Math.cos(ang * 2.3) * 0.08;
-    const r = maxR * (0.14 + t * 0.86) * (1 + wobble);
-    pts.push({
-      x: cx + Math.cos(ang) * r * 1.08,
-      y: cy + Math.sin(ang) * r * 0.88
-    });
-  }
-  return pts;
-}
+const SEA = 0.72;
 
 /**
- * Dedicated Full-Screen Opening Intro (Separate from Home Hero).
- * Plays: Edge-to-Edge Bean Sea -> Finger Sweep -> Coffee Powder Reveal
- * -> Finger-Traced "daily brew" -> Physical Tipped Spill -> Exits cleanly to reveal Home.
+ * Full-Screen Coffee Bean Intro:
+ * Our 14 realistic matte coffee-bean assets pour down to fill the screen,
+ * then smoothly carve "DAILY-BREW" (with no visible finger) to reveal warm cream paper underneath,
+ * respond to pointer push/click, and smoothly drain away into the Home Page.
  */
 export class IntroExperience {
   constructor({ overlayEl, canvasEl, phaseLabelEl, onComplete }) {
     this.overlayEl = overlayEl;
-    this.canvas = canvasEl;
+    this.cv = canvasEl;
     this.ctx = canvasEl.getContext('2d');
     this.phaseLabelEl = phaseLabelEl;
     this.onComplete = onComplete;
 
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.isMobile = window.matchMedia('(max-width: 768px)').matches;
-
     this.sprites = createRealisticBeanCollection(14);
-    this.powderTile = createCoffeePowderTile(256);
-    this.powderPattern = null;
+    this.roastGroups = {
+      dark: [this.sprites[3], this.sprites[5], this.sprites[9], this.sprites[12]],
+      med: [this.sprites[0], this.sprites[1], this.sprites[2], this.sprites[6], this.sprites[7], this.sprites[8], this.sprites[13]],
+      light: [this.sprites[4], this.sprites[10], this.sprites[11]]
+    };
 
-    this.traceCanvas = document.createElement('canvas');
-    this.traceCtx = this.traceCanvas.getContext('2d');
-
-    this.width = 0;
-    this.height = 0;
-    this.dpr = 1;
-
-    this.underBeans = [];
+    this.W = 0;
+    this.H = 0;
+    this.DPR = 1;
+    this.S = 1;
+    this.BLc = 20;
+    this.grooveR = 10;
     this.beans = [];
-    this.sweepPath = [];
-    this.traceStrokes = [];
-    this.totalTracePoints = 0;
-    this.drawnPointCount = 0;
+    this.path = [];
+    this.pathI = 0;
+    this.brush = { x: 0, y: 0, active: false };
+    this.ptr = { x: -1e4, y: -1e4, vx: 0, vy: 0, on: false };
 
-    this.finger = { x: -999, y: -999, active: false };
-    this.userPointer = { x: -999, y: -999, vx: 0, vy: 0, down: false };
-
-    this.phase = 'beans'; // beans -> clearing -> tracing -> hold -> spill -> done
-    this.phaseTime = 0;
-    this.overlayAlpha = 1;
-    this.spillWaveSpawned = 0;
+    this.phase = 'pour'; // pour -> write -> hold -> drain -> complete
+    this.phaseT = 0;
+    this.lastT = performance.now();
     this.rafId = 0;
-    this.lastFrame = performance.now();
-
-    this.gridCell = 48;
-    this.spatialGrid = new Map();
+    this.resizeT = null;
 
     this.bindEvents();
-    this.resize();
 
     if (this.reducedMotion) {
       this.finishImmediately();
@@ -129,493 +85,390 @@ export class IntroExperience {
     }
   }
 
-  bindEvents() {
-    window.addEventListener('resize', () => {
-      if (this.phase !== 'done') this.resize();
-    });
+  pickBeanSprite() {
+    const r = Math.random();
+    const k = r < 0.45 ? 'dark' : r < 0.9 ? 'med' : 'light';
+    const pool = this.roastGroups[k];
+    return pool[(Math.random() * pool.length) | 0];
+  }
 
-    const onMove = (e) => {
-      if (this.phase === 'done') return;
-      const rect = this.canvas.getBoundingClientRect();
-      const nx = e.clientX - rect.left;
-      const ny = e.clientY - rect.top;
-      if (this.userPointer.x > -500) {
-        this.userPointer.vx = (nx - this.userPointer.x) * 0.45;
-        this.userPointer.vy = (ny - this.userPointer.y) * 0.45;
+  bindEvents() {
+    const pos = (e) => {
+      const r = this.cv.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (this.ptr.on) {
+        this.ptr.vx = (x - this.ptr.x) * 60;
+        this.ptr.vy = (y - this.ptr.y) * 60;
       }
-      this.userPointer.x = nx;
-      this.userPointer.y = ny;
+      this.ptr.x = x;
+      this.ptr.y = y;
     };
 
-    this.canvas.addEventListener('pointermove', onMove, { passive: true });
-    this.canvas.addEventListener('pointerdown', (e) => {
-      this.userPointer.down = true;
-      onMove(e);
+    this.cv.addEventListener('pointermove', (e) => { pos(e); this.ptr.on = true; }, { passive: true });
+    this.cv.addEventListener('pointerleave', () => { this.ptr.on = false; });
+    this.cv.addEventListener('pointerdown', (e) => {
+      pos(e);
+      this.ptr.on = true;
+      if (this.phase !== 'hold' && this.phase !== 'write') return;
+      const R = 120 * this.S;
+      for (const b of this.beans) {
+        if (b.state === 'drain') continue;
+        const dx = b.x - this.ptr.x;
+        const dy = b.y - this.ptr.y;
+        const d = Math.hypot(dx, dy);
+        if (d < R) {
+          const f = (1 - d / R) * 1300 * this.S + 150 * this.S;
+          b.vx += (dx / (d || 1)) * f;
+          b.vy += (dy / (d || 1)) * f - 250 * this.S;
+          b.w = (Math.random() - 0.5) * 28;
+          b.state = 'free';
+          b.t = 0.6 + Math.random() * 0.7;
+        }
+      }
     });
-    window.addEventListener('pointerup', () => { this.userPointer.down = false; });
+    this.cv.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse') this.ptr.on = false;
+    });
 
-    // Allow scrolling down / wheel to trigger spill immediately so user is never trapped
     this.overlayEl?.addEventListener('wheel', (e) => {
-      if (e.deltaY > 18 && this.phase !== 'spill' && this.phase !== 'done') {
+      if (e.deltaY > 18 && this.phase !== 'drain' && this.phase !== 'complete') {
         this.triggerSpill();
       }
     }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      if (this.phase === 'complete') return;
+      clearTimeout(this.resizeT);
+      this.resizeT = setTimeout(() => {
+        if (this.phase !== 'complete' && this.phase !== 'drain') this.start();
+      }, 220);
+    });
   }
 
-  resize() {
-    this.width = Math.max(320, window.innerWidth);
-    this.height = Math.max(480, window.innerHeight);
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+  layout() {
+    const r = this.cv.getBoundingClientRect();
+    this.DPR = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = Math.max(320, r.width);
+    this.H = Math.max(480, r.height);
+    this.cv.width = this.W * this.DPR;
+    this.cv.height = this.H * this.DPR;
 
-    this.canvas.width = this.width * this.dpr;
-    this.canvas.height = this.height * this.dpr;
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-    this.traceCanvas.width = this.width * this.dpr;
-    this.traceCanvas.height = this.height * this.dpr;
-    this.traceCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-    this.powderPattern = this.ctx.createPattern(this.powderTile, 'repeat');
-    this.setupScene();
+    this.S = Math.min(this.W / 420, this.H / 400) * 0.95;
+    // Ensure bean spacing scales comfortably on tall mobile viewports (~450-850 beans total, dense & 60fps)
+    const minBean = this.W < 768 ? 27 : 22;
+    this.BLc = Math.max(minBean, 21 * this.S);
   }
 
-  setupScene() {
-    const W = this.width;
-    const H = this.height;
-    const cx = W / 2;
-    const cy = H * 0.49;
-    const clearRadius = Math.min(Math.max(Math.min(W, H) * 0.25, 135), 220);
-
-    this.clearRadius = clearRadius;
-    this.center = { x: cx, y: cy };
-    this.sweepPath = buildClearingSweepPath(cx, cy, clearRadius);
-
-    const textScale = Math.min(W / 440, clearRadius / 106) * 1.14;
-    this.traceStrokes = sampleStrokePoints(DAILY_BREW_STROKES, textScale, cx, cy, 3.5);
-    this.totalTracePoints = this.traceStrokes.reduce((acc, s) => acc + s.length, 0);
-    this.drawnPointCount = 0;
-    this.traceCtx.clearRect(0, 0, W, H);
-
-    this.underBeans = [];
-    this.beans = [];
-
-    const underCount = this.isMobile ? 130 : 230;
-    for (let i = 0; i < underCount; i++) {
-      this.underBeans.push({
-        x: Math.random() * (W + 40) - 20,
-        y: Math.random() * (H + 40) - 20,
-        angle: Math.random() * Math.PI * 2,
-        scale: (this.isMobile ? 0.34 : 0.4) + Math.random() * 0.14,
-        sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
-        clearedAlpha: 1
-      });
-    }
-
-    const topCount = this.isMobile ? 175 : 310;
-    for (let i = 0; i < topCount; i++) {
-      const scale = (this.isMobile ? 0.38 : 0.44) + Math.random() * 0.18;
-      this.beans.push({
-        x: Math.random() * (W + 40) - 20,
-        y: Math.random() * (H + 40) - 20,
-        vx: 0,
-        vy: 0,
-        angle: Math.random() * Math.PI * 2,
-        angVel: 0,
-        scale,
-        radius: 24 * scale,
-        mass: 0.7 + scale * 1.4,
-        friction: 0.86 + Math.random() * 0.06,
-        restitution: 0.3 + Math.random() * 0.2,
-        sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
-        resting: true
-      });
-    }
+  setLabel(txt) {
+    if (this.phaseLabelEl) this.phaseLabelEl.textContent = txt;
   }
 
   start() {
     cancelAnimationFrame(this.rafId);
-    this.phase = 'beans';
-    this.phaseTime = 0;
-    this.overlayAlpha = 1;
-    this.spillWaveSpawned = 0;
     this.overlayEl.hidden = false;
     this.overlayEl.style.opacity = '1';
     this.overlayEl.style.pointerEvents = 'auto';
     document.body.classList.add('intro-active');
-    this.setPhaseLabel('DRAG ACROSS THE BEANS');
-    this.setupScene();
-    this.lastFrame = performance.now();
-    this.loop(this.lastFrame);
+
+    this.layout();
+    const { W, H, BLc } = this;
+    const cw = BLc * SEA * 0.86;
+    const rh = BLc * SEA * 0.86 * 0.76;
+
+    this.beans = [];
+    let row = 0;
+    for (let y = H + rh * 0.4; y > -rh * 1.2; y -= rh, row++) {
+      for (let x = ((row % 2) * cw) / 2 - cw * 0.4; x < W + cw * 0.5; x += cw) {
+        const tx = x + (Math.random() - 0.5) * cw * 0.4;
+        const ty = y + (Math.random() - 0.5) * rh * 0.5;
+        const a = Math.random() * 6.28;
+        this.beans.push({
+          x: tx,
+          y: -BLc * 2 - Math.random() * H * 0.25,
+          vx: 0,
+          vy: 0,
+          tx,
+          ty,
+          a,
+          ta: a,
+          w: 0,
+          sprite: this.pickBeanSprite(),
+          sc: SEA,
+          top: false,
+          state: 'wait',
+          t: (1 - ty / H) * 1.35 + Math.random() * 0.28
+        });
+      }
+    }
+
+    // Build smooth writing path for "DAILY-" / "BREW"
+    const lines = ['DAILY-', 'BREW'];
+    const lw = t => [...t].reduce((a, c) => a + GLYPH[c].w, 0) + (t.length - 1) * 0.24;
+    const LH = Math.min((W * 0.92) / Math.max(...lines.map(lw)), H * 0.28);
+    this.grooveR = Math.max(BLc * SEA * 0.42, LH * 0.065);
+
+    const strokes = [];
+    lines.forEach((t, li) => {
+      let cx = (W - lw(t) * LH) / 2;
+      const y0 = H / 2 - LH * 1.15 + li * LH * 1.44;
+      for (const ch of t) {
+        const g = GLYPH[ch];
+        for (const st of g.s) {
+          let p = st.p.map(([u, v]) => [cx + (u + (1 - v) * 0.1 - 0.05) * LH, y0 + v * LH]);
+          if (st.c) p = [p[0], ...spline(p.slice(1))];
+          strokes.push(p);
+        }
+        cx += (g.w + 0.24) * LH;
+      }
+    });
+
+    this.path = [];
+    let cur = [W * 0.1, H * 0.5];
+    const dStep = (LH * 2.4) / 60;
+    const uStep = (LH * 6.5) / 60;
+    const move = (a, b, down, step) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+      for (let i = 1; i <= n; i++) {
+        this.path.push({
+          x: a[0] + ((b[0] - a[0]) * i) / n,
+          y: a[1] + ((b[1] - a[1]) * i) / n,
+          down
+        });
+      }
+    };
+
+    for (const st of strokes) {
+      move(cur, st[0], false, uStep);
+      for (let i = 1; i < st.length; i++) move(st[i - 1], st[i], true, dStep);
+      cur = st[st.length - 1];
+    }
+
+    this.pathI = 0;
+    this.brush = { x: W * 0.5, y: H * 0.5, active: false };
+    this.phase = 'pour';
+    this.phaseT = 0;
+    this.lastT = performance.now();
+    this.setLabel('POURING ROASTED BEANS…');
+    this.loop(this.lastT);
   }
 
   replay() {
     if (this.reducedMotion) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
-    this.resize();
     this.start();
   }
 
   finishImmediately() {
     cancelAnimationFrame(this.rafId);
-    this.phase = 'done';
+    this.phase = 'complete';
     this.overlayEl.hidden = true;
     document.body.classList.remove('intro-active');
     this.onComplete?.();
   }
 
-  setPhaseLabel(txt) {
-    if (this.phaseLabelEl) this.phaseLabelEl.textContent = txt;
-  }
-
-  carvePowderSegment(p0, p1) {
-    const tctx = this.traceCtx;
-    const w = this.isMobile ? 7.5 : 9.5;
-    tctx.save();
-    tctx.lineCap = 'round';
-    tctx.lineJoin = 'round';
-
-    // Raised displaced coffee grounds along stroke sides
-    tctx.strokeStyle = 'rgba(142, 86, 52, 0.58)';
-    tctx.lineWidth = w + 7;
-    tctx.beginPath();
-    tctx.moveTo(p0.x + 1, p0.y + 1.5);
-    tctx.lineTo(p1.x + 1, p1.y + 1.5);
-    tctx.stroke();
-
-    for (let k = 0; k < 3; k++) {
-      const gx = p1.x + (Math.random() - 0.5) * (w + 14);
-      const gy = p1.y + (Math.random() - 0.5) * (w + 14);
-      tctx.fillStyle = k % 2 === 0 ? 'rgba(155, 96, 58, 0.6)' : 'rgba(34, 17, 10, 0.55)';
-      tctx.beginPath();
-      tctx.arc(gx, gy, 0.8 + Math.random() * 1.4, 0, Math.PI * 2);
-      tctx.fill();
-    }
-
-    // Recessed inner upper-left wall shadow
-    tctx.strokeStyle = 'rgba(22, 10, 5, 0.8)';
-    tctx.lineWidth = w + 1.5;
-    tctx.beginPath();
-    tctx.moveTo(p0.x - 1.2, p0.y - 1.2);
-    tctx.lineTo(p1.x - 1.2, p1.y - 1.2);
-    tctx.stroke();
-
-    // Warm parchment surface peek inside traced trough
-    tctx.strokeStyle = '#DFC8AC';
-    tctx.lineWidth = w - 2.2;
-    tctx.beginPath();
-    tctx.moveTo(p0.x + 0.6, p0.y + 0.6);
-    tctx.lineTo(p1.x + 0.6, p1.y + 0.6);
-    tctx.stroke();
-    tctx.restore();
-  }
-
-  applyFingerDisplacement(fx, fy, fvx, fvy, radius, strength = 1.0) {
-    for (const ub of this.underBeans) {
-      if (ub.clearedAlpha <= 0.02) continue;
-      const dist = Math.hypot(ub.x - fx, ub.y - fy);
-      if (dist < radius * 0.82) {
-        ub.clearedAlpha = Math.max(0, ub.clearedAlpha - 0.25);
-        const d = dist || 1;
-        ub.x += ((ub.x - fx) / d) * 3.5;
-        ub.y += ((ub.y - fy) / d) * 3.5;
-      }
-    }
+  /**
+   * Smoothly parts beans outward along the invisible carving tip with spring physics
+   * (no abrupt teleporting, no visible finger).
+   */
+  carve(px, py) {
+    const R = this.grooveR;
+    const clearDist = R + this.BLc * SEA * 0.44;
+    const RR = clearDist * clearDist;
 
     for (const b of this.beans) {
-      const dx = b.x - fx;
-      const dy = b.y - fy;
-      const dist = Math.hypot(dx, dy);
-      const hitDist = radius + b.radius * 0.7;
-      if (dist < hitDist && dist > 0.01) {
-        const overlap = (hitDist - dist) / hitDist;
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const push = (overlap * 5.8 * strength) / b.mass;
-        b.vx += nx * push + fvx * 0.14 * overlap;
-        b.vy += ny * push + fvy * 0.14 * overlap;
-        b.angVel += (nx * fvy - ny * fvx) * 0.004 + (Math.random() - 0.5) * 0.04;
-        b.resting = false;
+      const dx = b.tx - px;
+      const dy = b.ty - py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < RR) {
+        const d = Math.sqrt(d2) || 0.01;
+        const nx = dx / d;
+        const ny = dy / d;
+        const push = clearDist + Math.random() * this.BLc * SEA * 0.22;
+        b.tx = px + nx * push;
+        b.ty = py + ny * push;
+        b.ta += (Math.random() - 0.5) * 0.75;
+        b.top = true;
+
+        // Smooth physical impulse instead of snapping x/y
+        b.vx += nx * 165 * this.S;
+        b.vy += ny * 165 * this.S;
+        b.w += (Math.random() - 0.5) * 7;
+        if (b.state === 'wait' || b.state === 'fall') {
+          b.state = 'spring';
+        }
       }
     }
   }
 
+  /**
+   * Smoothly drains beans downward and transitions into the Home Page.
+   */
   triggerSpill() {
-    if (this.phase === 'spill' || this.phase === 'done') return;
-    this.phase = 'spill';
-    this.phaseTime = 0;
-    this.spillWaveSpawned = 0;
-    this.finger.active = false;
-    this.setPhaseLabel('SPILLING INTO DAILY BREW…');
+    if (this.phase === 'drain' || this.phase === 'complete') return;
+    this.phase = 'drain';
+    this.phaseT = 0;
+    this.brush.active = false;
+    this.setLabel('ENTERING DAILY BREW…');
 
-    const W = this.width;
     for (const b of this.beans) {
-      const tipBias = Math.max(0, 1 - b.x / (W * 1.15));
-      if (Math.random() < 0.4 + tipBias * 0.45) {
-        b.resting = false;
-        b.vx += (1.2 + Math.random() * 2.8) * (0.4 + tipBias);
-        b.vy += 1.2 + Math.random() * 2.6;
-        b.angVel += (Math.random() - 0.5) * 0.14;
-      }
-    }
-  }
-
-  spawnPouringBeans(count) {
-    const W = this.width;
-    for (let i = 0; i < count; i++) {
-      const scale = (this.isMobile ? 0.38 : 0.44) + Math.random() * 0.18;
-      this.beans.push({
-        x: W * (0.05 + Math.random() * 0.3),
-        y: -30 - Math.random() * 80,
-        vx: 3.4 + Math.random() * 5.2,
-        vy: 3.8 + Math.random() * 4.4,
-        angle: Math.random() * Math.PI * 2,
-        angVel: (Math.random() - 0.5) * 0.24,
-        scale,
-        radius: 24 * scale,
-        mass: 0.75 + scale * 1.4,
-        friction: 0.9,
-        restitution: 0.32 + Math.random() * 0.2,
-        sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
-        resting: false
+      Object.assign(b, {
+        state: 'drain',
+        t: Math.random() * 0.25 + (1 - Math.max(0, Math.min(1, b.y / this.H))) * 0.22,
+        vx: (Math.random() - 0.5) * 110 * this.S,
+        vy: 40 * this.S,
+        w: (Math.random() - 0.5) * 9,
+        top: false
       });
     }
   }
 
-  resolveBeanCollisions() {
-    const cell = this.gridCell;
-    const grid = this.spatialGrid;
-    grid.clear();
+  step(dt) {
+    const { S, W, H, ptr } = this;
+    const g = 1900 * S;
+    const K = 88;
+    const C = 11.5;
+    const pr = 58 * S;
+    const floor = H - 8 * S;
 
-    for (let i = 0; i < this.beans.length; i++) {
-      const b = this.beans[i];
-      const key = `${Math.floor(b.x / cell)},${Math.floor(b.y / cell)}`;
-      let bucket = grid.get(key);
-      if (!bucket) { bucket = []; grid.set(key, bucket); }
-      bucket.push(i);
-    }
-
-    for (let i = 0; i < this.beans.length; i++) {
-      const a = this.beans[i];
-      const gx = Math.floor(a.x / cell);
-      const gy = Math.floor(a.y / cell);
-
-      for (let ox = -1; ox <= 1; ox++) {
-        for (let oy = -1; oy <= 1; oy++) {
-          const bucket = grid.get(`${gx + ox},${gy + oy}`);
-          if (!bucket) continue;
-          for (let k = 0; k < bucket.length; k++) {
-            const j = bucket[k];
-            if (j <= i) continue;
-            const b = this.beans[j];
-            if (a.resting && b.resting) continue;
-
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const minDist = (a.radius + b.radius) * 0.84;
-            const d2 = dx * dx + dy * dy;
-            if (d2 >= minDist * minDist || d2 < 0.0001) continue;
-
-            const d = Math.sqrt(d2);
-            const nx = dx / d;
-            const ny = dy / d;
-            const overlap = minDist - d;
-            const tot = a.mass + b.mass;
-
-            a.x -= nx * overlap * (b.mass / tot);
-            a.y -= ny * overlap * (b.mass / tot);
-            b.x += nx * overlap * (a.mass / tot);
-            b.y += ny * overlap * (a.mass / tot);
-
-            const rvx = b.vx - a.vx;
-            const rvy = b.vy - a.vy;
-            const vn = rvx * nx + rvy * ny;
-            if (vn > 0) continue;
-
-            const e = Math.min(a.restitution, b.restitution);
-            const jImp = (-(1 + e) * vn) / (1 / a.mass + 1 / b.mass);
-            a.vx -= (jImp / a.mass) * nx;
-            a.vy -= (jImp / a.mass) * ny;
-            b.vx += (jImp / b.mass) * nx;
-            b.vy += (jImp / b.mass) * ny;
-
-            if (Math.abs(vn) > 0.35) { a.resting = false; b.resting = false; }
-            const tangent = rvx * -ny + rvy * nx;
-            a.angVel -= tangent * 0.007;
-            b.angVel += tangent * 0.007;
+    for (const b of this.beans) {
+      if (b.state === 'wait') {
+        b.t -= dt;
+        if (b.t <= 0) b.state = 'fall';
+        continue;
+      }
+      if (b.state === 'fall') {
+        b.vy += g * dt;
+        b.y += b.vy * dt;
+        if (b.y >= b.ty) {
+          b.y = b.ty;
+          b.vy *= -0.22;
+          if (Math.abs(b.vy) < 60 * S) {
+            b.vy = 0;
+            b.state = 'spring';
           }
         }
+        continue;
       }
+      if (b.state === 'drain') {
+        if ((b.t -= dt) > 0) continue;
+        b.vy += g * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.a += b.w * dt;
+        continue;
+      }
+
+      if (b.state === 'free') {
+        b.t -= dt;
+        b.vy += g * dt;
+        b.a += b.w * dt;
+        if (b.t <= 0) b.state = 'spring';
+      } else {
+        b.vx += ((b.tx - b.x) * K - b.vx * C) * dt;
+        b.vy += ((b.ty - b.y) * K - b.vy * C) * dt;
+        let d = (b.ta - b.a) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        b.w += (d * 55 - b.w * 9) * dt;
+        b.a += b.w * dt;
+      }
+
+      if (ptr.on && (this.phase === 'hold' || this.phase === 'write')) {
+        const dx = b.x - ptr.x;
+        const dy = b.y - ptr.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < pr * pr && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          const f = 1 - d / pr;
+          b.vx += ((dx / d) * f * 5000 * S + ptr.vx * f * 5) * dt;
+          b.vy += ((dy / d) * f * 5000 * S + ptr.vy * f * 5) * dt;
+          b.w += ((dx * ptr.vy - dy * ptr.vx) / (d * pr)) * f * 0.02;
+        }
+      }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (b.state === 'free' && b.y > floor) {
+        b.y = floor;
+        b.vy *= -0.3;
+        b.vx *= 0.75;
+        b.w *= 0.6;
+      }
+      if (b.x < 0) { b.x = 0; b.vx *= -0.5; }
+      else if (b.x > W) { b.x = W; b.vx *= -0.5; }
     }
   }
 
-  update(dt) {
-    this.phaseTime += dt;
-    const step = Math.min(1.8, dt * 60);
-    const W = this.width;
-    const H = this.height;
+  loop(now) {
+    if (this.phase === 'complete') return;
+    this.rafId = requestAnimationFrame((t) => this.loop(t));
 
-    if (this.phase === 'beans' && this.phaseTime > 0.5) {
-      this.phase = 'clearing';
-      this.phaseTime = 0;
-      this.setPhaseLabel('SWEEPING BEANS ASIDE…');
-    } else if (this.phase === 'clearing') {
-      const dur = 2.05;
-      const t = Math.min(1, this.phaseTime / dur);
-      const idxFloat = t * (this.sweepPath.length - 1);
-      const i0 = Math.floor(idxFloat);
-      const i1 = Math.min(this.sweepPath.length - 1, i0 + 1);
-      const frac = idxFloat - i0;
-      const fx = this.sweepPath[i0].x + (this.sweepPath[i1].x - this.sweepPath[i0].x) * frac;
-      const fy = this.sweepPath[i0].y + (this.sweepPath[i1].y - this.sweepPath[i0].y) * frac;
-      const fvx = (this.sweepPath[i1].x - this.sweepPath[i0].x) * 1.4;
-      const fvy = (this.sweepPath[i1].y - this.sweepPath[i0].y) * 1.4;
+    const dt = Math.min(0.045, (now - this.lastT) / 1000);
+    this.lastT = now;
+    this.phaseT += dt;
 
-      this.finger = { x: fx, y: fy, active: true };
-      this.applyFingerDisplacement(fx, fy, fvx, fvy, this.isMobile ? 54 : 68, 1.25);
-
-      if (t >= 1) {
-        this.phase = 'tracing';
-        this.phaseTime = 0;
-        this.setPhaseLabel('TRACING DAILY BREW IN COFFEE POWDER…');
+    if (this.phase === 'pour' && this.phaseT > 2.25) {
+      this.phase = 'write';
+      this.phaseT = 0;
+      this.setLabel('CARVING DAILY-BREW…');
+    } else if (this.phase === 'write') {
+      let adv = dt * 195;
+      while (adv > 0 && this.pathI < this.path.length) {
+        const p = this.path[this.pathI++];
+        adv--;
+        this.brush.x = p.x;
+        this.brush.y = p.y;
+        this.brush.active = p.down;
+        if (p.down) this.carve(p.x, p.y);
       }
-    } else if (this.phase === 'tracing') {
-      const dur = 2.5;
-      const t = Math.min(1, this.phaseTime / dur);
-      const targetCount = Math.floor(t * this.totalTracePoints);
-
-      let counter = 0;
-      let tipPos = null;
-      for (const stroke of this.traceStrokes) {
-        for (let i = 1; i < stroke.length; i++) {
-          counter++;
-          if (counter > this.drawnPointCount && counter <= targetCount) {
-            this.carvePowderSegment(stroke[i - 1], stroke[i]);
-            tipPos = stroke[i];
-          }
-        }
+      if (this.pathI >= this.path.length) {
+        this.brush.active = false;
+        this.phase = 'hold';
+        this.phaseT = 0;
+        this.setLabel('MOVE POINTER OR CLICK TO SCATTER');
       }
-      this.drawnPointCount = targetCount;
-
-      if (tipPos) this.finger = { x: tipPos.x, y: tipPos.y, active: true };
-      else if (t >= 1) this.finger.active = false;
-
-      if (this.phaseTime > dur + 1.15) {
-        this.triggerSpill();
-      }
-    } else if (this.phase === 'spill') {
-      if (this.spillWaveSpawned < 3 && this.phaseTime > this.spillWaveSpawned * 0.25) {
-        this.spawnPouringBeans(this.isMobile ? 16 : 26);
-        this.spillWaveSpawned++;
-      }
-
-      // After beans tumble and settle for ~1.1s, smoothly fade out the intro stage to reveal the Home Hero
-      if (this.phaseTime > 1.15) {
-        this.overlayAlpha = Math.max(0, 1 - (this.phaseTime - 1.15) / 0.75);
-        this.overlayEl.style.opacity = String(this.overlayAlpha);
-        if (this.overlayAlpha <= 0.01) {
+    } else if (this.phase === 'hold' && this.phaseT > 1.85) {
+      this.triggerSpill();
+    } else if (this.phase === 'drain') {
+      if (this.phaseT > 0.55) {
+        const fade = Math.max(0, 1 - (this.phaseT - 0.55) / 0.55);
+        this.overlayEl.style.opacity = String(fade);
+        if (fade <= 0.01) {
           this.finishImmediately();
           return;
         }
       }
     }
 
-    if (this.userPointer.x > -500 && (Math.hypot(this.userPointer.vx, this.userPointer.vy) > 0.5 || this.userPointer.down)) {
-      this.applyFingerDisplacement(this.userPointer.x, this.userPointer.y, this.userPointer.vx, this.userPointer.vy, 44, 0.95);
-      this.userPointer.vx *= 0.7;
-      this.userPointer.vy *= 0.7;
-    }
+    // 3 substeps for smooth spring & gravity integration
+    for (let i = 0; i < 3; i++) this.step(dt / 3);
+    this.ptr.vx *= 0.8;
+    this.ptr.vy *= 0.8;
 
-    const isSpilling = this.phase === 'spill';
-    for (const b of this.beans) {
-      if (b.resting && !isSpilling) continue;
-      if (isSpilling && !b.resting) {
-        b.vy += 0.34 * step;
-        b.vx += 0.08 * step;
-      }
-      b.x += b.vx * step;
-      b.y += b.vy * step;
-      b.angle += b.angVel * step;
-
-      const damp = isSpilling ? 0.985 : b.friction;
-      b.vx *= damp;
-      b.vy *= damp;
-      b.angVel *= 0.93;
-
-      const floorY = H - b.radius * 0.8;
-      if (b.y > floorY) {
-        b.y = floorY;
-        if (Math.abs(b.vy) > 0.75) {
-          b.vy *= -b.restitution;
-          b.vx *= 0.88;
-          b.angVel += b.vx * 0.015;
-        } else {
-          b.vy = 0;
-          b.vx *= 0.82;
-        }
-      }
-      if (b.x < b.radius * 0.7) { b.x = b.radius * 0.7; b.vx = Math.abs(b.vx) * b.restitution; }
-      else if (b.x > W - b.radius * 0.7) { b.x = W - b.radius * 0.7; b.vx = -Math.abs(b.vx) * b.restitution; }
-
-      const speed = Math.hypot(b.vx, b.vy) + Math.abs(b.angVel) * 8;
-      if (speed < 0.06 && (!isSpilling || b.y >= floorY - 2.5)) {
-        b.vx = 0; b.vy = 0; b.angVel = 0; b.resting = true;
-      }
-    }
-
-    this.resolveBeanCollisions();
-  }
-
-  draw() {
     const ctx = this.ctx;
-    const W = this.width;
-    const H = this.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    ctx.setTransform(this.DPR, 0, 0, this.DPR, 0, 0);
 
-    if (this.powderPattern) {
-      ctx.fillStyle = this.powderPattern;
-      ctx.fillRect(0, 0, W, H);
-    } else {
-      ctx.fillStyle = '#4A2817';
-      ctx.fillRect(0, 0, W, H);
+    const baseScale = this.BLc / 68;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const b of this.beans) {
+        if (b.state === 'wait' || b.top !== !!pass) continue;
+        drawRealisticBean(ctx, b.sprite, b.x, b.y, baseScale * b.sc, b.a + Math.PI / 2, 1);
+      }
     }
 
-    const light = ctx.createRadialGradient(W * 0.42, H * 0.36, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-    light.addColorStop(0, 'rgba(255, 224, 190, 0.14)');
-    light.addColorStop(0.6, 'rgba(40, 20, 10, 0.08)');
-    light.addColorStop(1, 'rgba(20, 9, 4, 0.38)');
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.drawImage(this.traceCanvas, 0, 0, W, H);
-
-    for (const ub of this.underBeans) {
-      if (ub.clearedAlpha <= 0.02) continue;
-      drawRealisticBean(ctx, ub.sprite, ub.x, ub.y, ub.scale, ub.angle, ub.clearedAlpha);
-    }
-
-    for (const b of this.beans) {
-      drawRealisticBean(ctx, b.sprite, b.x, b.y, b.scale, b.angle, 1);
-    }
-
-    if (this.finger.active) {
-      ctx.save();
-      const fg = ctx.createRadialGradient(this.finger.x, this.finger.y, 2, this.finger.x, this.finger.y, 30);
-      fg.addColorStop(0, 'rgba(255, 244, 226, 0.28)');
-      fg.addColorStop(0.45, 'rgba(36, 21, 14, 0.18)');
-      fg.addColorStop(1, 'rgba(36, 21, 14, 0)');
-      ctx.fillStyle = fg;
+    // Subtle soft cream-light ripple right at the carving point (no finger graphic)
+    if (this.brush.active) {
+      const rg = ctx.createRadialGradient(this.brush.x, this.brush.y, 2, this.brush.x, this.brush.y, this.grooveR * 1.8);
+      rg.addColorStop(0, 'rgba(255, 250, 243, 0.25)');
+      rg.addColorStop(1, 'rgba(255, 250, 243, 0)');
+      ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.arc(this.finger.x, this.finger.y, 30, 0, Math.PI * 2);
+      ctx.arc(this.brush.x, this.brush.y, this.grooveR * 1.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
-  }
-
-  loop(now) {
-    if (this.phase === 'done') return;
-    this.rafId = requestAnimationFrame((t) => this.loop(t));
-    const dt = Math.min(0.045, (now - this.lastFrame) / 1000);
-    this.lastFrame = now;
-    this.update(dt);
-    this.draw();
   }
 }
