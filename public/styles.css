@@ -130,8 +130,11 @@ button, input, textarea { font: inherit; }
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lime);
+  background: #C84B31;
   border: 1px solid var(--espresso);
+}
+.desk-status.is-connected i, .chat-online i, .status-dot {
+  background: var(--lime);
 }
 
 .eyebrow {

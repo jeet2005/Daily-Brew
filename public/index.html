@@ -35,7 +35,6 @@
       <a href="#shop" data-nav-scatter>Menu</a>
       <a href="#offers" data-nav-scatter>Offers</a>
       <a href="#story" data-nav-scatter>About</a>
-      <a href="/support.html">Support</a>
     </nav>
 
     <div class="tactile-nav-actions">
@@ -65,15 +64,24 @@
         <a href="#offers" data-drawer-link>03 / Live Offers</a>
         <a href="#story" data-drawer-link>04 / Our Story</a>
         <a href="#buddyPopup" data-open-buddy data-drawer-link>05 / Brew Buddy AI</a>
-        <a href="/support.html">06 / Order Support ↗</a>
       </nav>
       <button type="button" class="tactile-btn tactile-btn--espresso" id="mobileCartBtn">OPEN COFFEE CUP CART <span>↗</span></button>
     </div>
   </div>
 
   <main id="main">
-    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Handwritten Discount Reveal) -->
+    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Studio Parchment Backdrop) -->
     <section class="home-hero" id="home" aria-labelledby="homeTitle">
+      <div class="hero-studio-backdrop" aria-hidden="true">
+        <svg class="hero-ribbon-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+          <path d="M 1020 -40 C 980 210, 1280 280, 1490 210 L 1490 -40 Z" fill="#DFCEB8" opacity="0.34"/>
+          <path d="M -60 640 C 120 560, 290 730, 210 920 L -60 920 Z" fill="#DFCEB8" opacity="0.28"/>
+          <path d="M -40 410 Q 120 350, 95 450 T 145 530" fill="none" stroke="#DCC9B1" stroke-width="34" stroke-linecap="round" opacity="0.36"/>
+          <path d="M 920 880 C 1080 760, 1270 670, 1460 560" fill="none" stroke="#DECBB3" stroke-width="58" stroke-linecap="round" opacity="0.3"/>
+        </svg>
+        <div class="hero-roast-watermark">SMALL BATCH · 12H COLD STEEP · ARABICA ROASTERY</div>
+        <div class="hero-depth-beans" id="heroDepthBeans"></div>
+      </div>
       <div class="section-shell home-hero-grid">
         <div class="home-cup-stage" id="homeCupStage" role="region" aria-label="Interactive coffee bean cup — click to scatter beans and reveal discount code">
           <!-- Handwritten Discount SVG sitting cleanly behind the bean cup -->
@@ -105,14 +113,19 @@
               <span class="play-badge" aria-hidden="true">▶</span> Replay Intro
             </button>
           </div>
+          <div class="hero-tasting-strip" aria-label="Craft highlights">
+            <div><b>12H</b><span>SLOW COLD STEEP</span></div>
+            <div><b>100%</b><span>MEDIUM-ROAST ARABICA</span></div>
+            <div><b>0G</b><span>ADDED SUGAR</span></div>
+          </div>
         </div>
       </div>
 
-      <!-- Bottom-left brand mood stamp -->
-      <div class="hero-mood-stamp" aria-hidden="true">
-        <span class="stamp-circle">✦</span>
-        <span>Good Coffee.<br>Good Mood.</span>
-      </div>
+      <!-- Bottom-left tactile scroll & mood cue -->
+      <a class="hero-mood-stamp" href="#shop" data-nav-scatter aria-label="Scroll down to cold brew menu">
+        <span class="stamp-circle" aria-hidden="true">↓</span>
+        <span>Good Coffee.<br>Scroll Down</span>
+      </a>
 
       <!-- Espresso Split Transition into Menu -->
       <div class="espresso-transition-layer" aria-hidden="true">
@@ -186,7 +199,7 @@
             <circle cx="248" cy="64" r="32" fill="#B8D957" opacity="0.48"/>
           </svg>
           <div class="story-photo-card">
-            <img src="/assets/story-roastery.jpg" alt="Overhead espresso splash, ceramic cup, and roasted coffee beans on ivory linen paper" loading="lazy" decoding="async">
+            <img src="/assets/story-roastery.jpg" alt="Overhead espresso splash, ceramic cup, and roasted coffee beans on ivory linen paper" loading="eager" decoding="sync">
             <span class="story-sticker">SIP SLOW ✳</span>
           </div>
         </div>
@@ -210,7 +223,7 @@
         <p>Keep a chilled six-pack ready for every bright morning and sudden afternoon.</p>
         <div class="final-actions">
           <a class="tactile-btn tactile-btn--lime" href="#shop" data-nav-scatter>ORDER COLD BREW <span>↗</span></a>
-          <a class="tactile-text-link" href="/support.html">VISIT SUPPORT DESK <span>↗</span></a>
+          <button type="button" class="tactile-text-link" data-open-buddy>ASK BREW BUDDY <span>↗</span></button>
         </div>
       </div>
     </section>
@@ -231,7 +244,6 @@
         <a href="#offers" data-nav-scatter>Offers</a>
         <a href="#buddyPopup" data-open-buddy>Brew Buddy</a>
         <a href="#story" data-nav-scatter>Story</a>
-        <a href="/support.html">Support</a>
       </nav>
     </div>
     <div class="section-shell footer-bottom">
@@ -290,7 +302,6 @@
       </form>
 
       <div id="checkoutReceipt" class="checkout-receipt" role="status" aria-live="polite" hidden></div>
-      <a href="/support.html" class="bag-support-link">NEED HELP WITH AN ORDER? VISIT SUPPORT DESK ↗</a>
     </div>
   </dialog>
 
@@ -326,9 +337,8 @@
       </div>
       <div>
         <strong>Brew Buddy</strong>
-        <span class="status-pill"><i class="lime-dot"></i> <span id="buddyStatusTag">ONLINE · READY</span></span>
+        <span class="status-pill"><i class="lime-dot"></i> <span id="buddyStatusTag">CHECKING ENGINE…</span></span>
       </div>
-      <a href="/support.html" class="buddy-desk-link">Support ↗</a>
       <button type="button" class="buddy-popup-close" id="closeBuddyBtn" aria-label="Close Brew Buddy chat">×</button>
     </div>
 
@@ -340,7 +350,7 @@
     </div>
 
     <div id="chatMessages" class="buddy-messages" aria-live="polite">
-      <div class="buddy-msg buddy-msg--bot">Hey friend! I’m Brew Buddy. Ask me about our cold brews, caffeine, storage, or ingredients. ☕</div>
+      <div class="buddy-msg buddy-msg--bot">Hey friend — I’m Brew Buddy. I’ll pull from our coffee notes and answer in plain language. Brewing, storage, caffeine, or an order handoff — what do you need?</div>
     </div>
 
     <form id="buddyForm" class="buddy-form">

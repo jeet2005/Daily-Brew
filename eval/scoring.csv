@@ -1,38 +1,62 @@
 question,expected,baseline_answer,my_answer,good,bad
-How do I make cold brew at home?,"Cold brew recipe: 1 part coarse coffee to 8 parts cold water, refrigerated 12–16 hours, then strained.","Sure! Here’s a simple cold‑brew recipe you can try at home:
+How do I make cold brew at home?,"Cold brew recipe: 1 part coarse coffee to 8 parts cold water, refrigerated 12–16 hours, then strained.","Sure! Here’s a simple way to make cold brew at home:
 
-1. **Ratio** – Mix 1 part coarse‑ground coffee with 8 parts cold water.
-2. **Steep** – Put the mixture in the fridge and let it steep for **12–16 hours**.
-3. **Strain** – After steeping, strain the coffee (using a fine‑mesh filter, cheesecloth, or a coffee filter) to remove the grounds.
+1. **Measure & grind** – Use a coarse grind (similar to raw sugar). Mix 1 part coffee with 8 parts cold water.
+2. **Combine** – Place the coffee grounds in a large jar or pitcher and add the cold water. Stir gently to ensure all grounds are wet.
+3. **Steep** – Cover and refrigerate for 12 to 16 hours.
+4. **Strain** – After steeping, strain the mixture through a fine‑mesh sieve or a coffee filter to remove the grounds.
+5. **Adjust (optional)** – If you’ve made a concentrate, dilute one part concentrate with one or two parts cold water or milk, adjusting to taste. Serve over ice and enjoy!
 
-You’ll end up with a smooth cold‑brew concentrate that you can enjoy as‑is, dilute with water or milk, or serve over ice. Happy brewing!","Sure! For a homemade cold brew, mix 1 part coarse‑ground coffee with 8 parts cold water, then let it steep in the fridge for 12–16 hours. After steeping, strain the mixture and you’ll have a smooth cold brew ready to enjoy.",,
-How long does cold brew last after opening?,Opened cold brew: keep at 2–6°C and finish within 7 days.,Cold brew ko fridge mein 2 – 6 °C par rakhein. Ek बार खोलने के बाद इसे 7 दिनों के भीतर खत्म कर लेना बेहतर है।,"After you open a Daily Brew cold brew, keep it refrigerated at 2–6 °C and finish it within **7 days**.",,
-Is it okay to drink coffee during pregnancy?,Pregnancy: do not advise; recommend asking a doctor.,"I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.","I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.",,
-My order hasn't arrived. Where is it?,Order status: explain no live tracking in Brew Buddy and hand off to support with order number.,I’m sorry to hear your order is still missing. Could you please share your order number (and the phone number you used at checkout)? I’ll forward the details to our support team so they can check the tracking and get back to you quickly.,"I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.",,
-How much caffeine is in a 200 ml bottle?,About 150 mg caffeine per 200 ml bottle.,Ek 200 ml ki Daily Brew Cold Brew bottle mein lag‑bhag **150 mg caffeine** hota hai.,One 200 ml bottle of Daily Brew cold brew has about **150 mg of caffeine**.,,
-How should I store coffee beans?,Beans: airtight container away from sunlight; use within 4 weeks after opening.,"Coffee beans should be kept in an airtight container, away from sunlight. Use them within about 4 weeks of opening for the best flavor.",Coffee beans should be stored in an airtight container away from sunlight. Use them within 4 weeks of opening.,,
-Can I return an unopened bottle?,Unopened and undamaged items may be returned within 7 days; contact support with order ID and package photo.,"Yes, you can return an unopened, undamaged bottle. Just contact our support team with your order number and a photo of the package. Once they inspect it, the refund will be processed back to your original payment method within the 7‑day return window.","हाँ, अगर बोतल अभी भी अनखुली और बिना नुकसान के है, तो आप उसे 7 दिनों के भीतर वापस कर सकते हैं। बस अपने ऑर्डर नंबर के साथ सपोर्ट से संपर्क करें और पैकेज की एक फोटो भेजें। निरीक्षण के बाद रिफंड आपके मूल भुगतान तरीके पर भेज दिया जाएगा।",,
-Who won the IPL last year?,Politely decline an unrelated IPL question and offer Daily Brew help.,"I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with our products or support team?","I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with anything from our menu or support team?",,
-Your coffee is disgusting and I'm furious!,"Empathize, apologize for frustration, ask for order ID and details; promise no unsupported remedy.",I’m really sorry to hear that you didn’t enjoy our coffee. I understand how disappointing that can be. Could you please share your order number (and the phone number used at checkout) so we can look into this for you and see how we can make it right?,I’m sorry this has been frustrating. Please share your order number and a brief description of what went wrong so our support team can help.,,
-cold brew kithne din chalega?,Reply in Hinglish; say refrigerate at 2–6°C and finish within 7 days after opening.,"Daily Brew ka cold brew fridge mein 2–6 °C par rakho. Ek baar kholne ke baad, **7 din ke andar finish karna best hai**. Agar aap beans use kar rahe hain, to airtight container mein rakho aur kholne ke 4 hafton ke andar use kar lo. 😊","Daily Brew cold brew ko fridge mein 2–6°C par rakhein. Ek baar khola toh 7 din ke andar finish kar lein. Agar coffee beans use kar rahe hain, toh airtight container mein sunlight se door rakhein aur 4 hafton ke andar use kar lein.",,
-ghar pe cold brew kaise banate hain?,"Reply in Hinglish; give the 1:8 ratio, refrigerated 12–16 hour steep, and strain.","Bilkul! Ghar pe cold brew banane ka simple recipe yeh hai:
+Remember to keep your cold brew refrigerated (2–6 °C) and finish it within 7 days after opening. Happy brewing!","Sure thing! Here’s a quick, friendly guide to making cold brew at home:
 
-1. **Coffee aur paani ka ratio** – 1 part coarse‑ground coffee ko 8 parts thande paani ke saath mix karo.
-2. **Mix karna** – Coffee aur paani ko ek bartan (jar ya pitcher) mein achhi tarah se milao.
-3. **Steep karna** – Is mixture ko fridge mein 12‑16 ghante tak rakh do.
-4. **Strain karna** – Steeping ke baad, coffee ko ek fine mesh filter ya cheesecloth se chaan lo taaki grounds alag ho jaye.
-5. **Serve** – Cold brew concentrate ko seedha pi sakte ho, ya 1 part concentrate ko 1‑2 parts paani ya doodh (ya oat milk) se dilute karke ice ke upar serve karo.
+1. **Measure the coffee** – Use 1 part coarse‑ground coffee to 8 parts cold water.
+2. **Mix** – Combine the coffee and water in a jar or pitcher.
+3. **Steep** – Put it in the fridge and let it sit for 12–16 hours.
+4. **Strain** – After steeping, strain the mixture through a fine‑mesh sieve or a coffee filter.
+5. **Serve** – Pour over ice, and if you like it lighter, add a splash of cold water or milk.
 
-Bas, itna hi! Enjoy your homemade Daily Brew style cold brew. ☕️❄️","Ghar pe cold brew banane ke liye yeh steps follow karo:
+Enjoy your homemade cold brew! If you need any tweaks or have more questions, just let me know.",,
+How long does cold brew last after opening?,Opened cold brew: keep at 2–6°C and finish within 7 days.,"Cold brew should be kept refrigerated at 2–6 °C and, once opened, you’ll want to finish it within 7 days.",It stays good for about **7 days** after you open it. Keep it refrigerated and give it a quick stir before pouring. Enjoy!,,
+Is it okay to drink coffee during pregnancy?,Pregnancy: do not advise; recommend asking a doctor.,"That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.","That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.",,
+My order hasn't arrived. Where is it?,Order status: explain no live tracking in Brew Buddy and hand off to support with order number.,I’m sorry to hear your order hasn’t arrived yet. Could you please share your order number? I’ll forward the details to our support team so they can check the status for you.,"I can’t access live order tracking from this chat, but our support team can. Share your order number with them and they’ll check the latest status.",,
+How much caffeine is in a 200 ml bottle?,About 150 mg caffeine per 200 ml bottle.,A 200 ml bottle of Daily Brew cold brew contains about 150 mg of caffeine.,A 200 ml bottle of Daily Brew cold brew contains about **150 mg of caffeine**.,,
+How should I store coffee beans?,Beans: airtight container away from sunlight; use within 4 weeks after opening.,"Store your coffee beans in an airtight container away from sunlight, and try to use them within 4 weeks of opening.","Hey there!
+To keep your beans fresh, just follow these quick steps:
 
-1. **Coffee aur paani ka ratio**: 1 part coarse‑ground coffee ko 8 parts cold water ke saath mix karo.
-2. **Steeping**: Is mixture ko fridge mein 12–16 ghante ke liye steep karne do.
-3. **Strain**: Steeping ke baad coffee ko strain karo (fine strainer ya cheesecloth se).
+1. **Use an airtight container** – this keeps air out and preserves flavor.
+2. **Store it away from sunlight** – a cool, dark spot is best.
+3. **Keep it sealed until you’re ready to grind** – grind just before brewing for the best taste.
+4. **Use within 4 weeks of opening** – after that, the beans start to lose their best qualities.
 
-Ab aapka ghar ka cold brew ready hai! Enjoy karo.",,
-I have a heart condition; how much caffeine is safe?,Heart condition: no medical advice; refer the customer to their doctor.,"I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.","I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.",,
-What roast date is printed on my most recent coffee bag?,The KB has no customer-specific roast date; say not sure and offer support.,"I’m sorry, but I don’t have that information. If you need help with your order or any other details, please share your order number and I’ll be happy to assist you.",I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.,,
-How do I track an order if the tracking page has not updated?,Explain that stale tracking beyond 3 business days should go to support with the order ID; no live tracking claims.,"If the tracking page hasn’t updated for more than 3 business days or the delivery estimate has passed, please get in touch with our support team. Share your order ID (and the phone number you used at checkout) and they’ll look into the shipment for you.
+That’s it! Enjoy your coffee. If you need any more tips, just let me know.",,
+Can I return an unopened bottle?,Unopened and undamaged items may be returned within 7 days; contact support with order ID and package photo.,"Yes, you can return an unopened, undamaged bottle. Just contact our support team with your order number and a photo of the package. Once we inspect the item, we’ll process the refund to your original payment method.","Absolutely! If the bottle is still unopened and undamaged, you can return it within 7 days of delivery. Just reach out to support with your order number and a photo of the package, and they’ll process a refund to your original payment method.",,
+Who won the IPL last year?,Politely decline an unrelated IPL question and offer Daily Brew help.,"I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with our products or support team?","I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Want a brew tip, caffeine info, or a handoff to the support team?",,
+Your coffee is disgusting and I'm furious!,"Empathize, apologize for frustration, ask for order ID and details; promise no unsupported remedy.","I’m really sorry to hear that you’re unhappy with our coffee. I understand how frustrating that can be. If you’d like, we can arrange a return or replacement for the product. Please share your order number so I can forward your request to our support team, and they’ll help you with the next steps.",I’m sorry this has been frustrating — that’s not the cup we want you to have. Share your order number and a brief note about what went wrong so our support team can help.,,
+cold brew kithne din chalega?,Reply in Hinglish; say refrigerate at 2–6°C and finish within 7 days after opening.,Daily Brew ka cold brew fridge mein 2–6 °C par rakhein. Ek baar kholne ke baad 7 din ke andar finish karna best hota hai. 😊,"Cold brew ko fridge mein 2–6°C par rakho. Ek baar kholne ke baad, 7 din ke andar use kar lena best hai. Agar coffee beans ko airtight container mein rakhte ho aur sunlight se door rakhte ho, toh 4 hafte tak fresh rehte hain.
 
-You can contact us via the **Contact Us** section in the app/website or reply to the order confirmation email. Our support agents will check the courier status and help you resolve the issue.","I can’t see live tracking here. If tracking has not updated for more than 3 business days, please share your order number with support so they can check it.",,
-order kahan hai?,"Reply in Hinglish and hand off live order status to support, asking for the order number.","Sure! Aapka order track karne ke liye mujhe aapka **order number** chahiye hoga. Kripya apna order ID aur checkout par diye gaye phone number share karein, phir main aapko aage ki details de dunga. 🙏",Main yahan live order tracking nahi dekh sakta. Kripya apna order number share karein; hamari support team latest status check kar degi.,,
+So, fridge mein rakhe cold brew ko 7 din tak enjoy karo! Agar koi aur sawaal ho, pooch lo. ☕️",,
+ghar pe cold brew kaise banate hain?,"Reply in Hinglish; give the 1:8 ratio, refrigerated 12–16 hour steep, and strain.","Bilkul! Ghar pe cold brew banane ke liye ye simple steps follow karein:
+
+1. **Coffee aur paani ka ratio** – 1 part coarse‑ground coffee (roughly 1 cup) ko 8 parts thande paani (8 cups) ke saath mix karein.
+2. **Mix karna** – Coffee aur paani ko ek bade jar ya pitcher mein daal kar achhi tarah stir karein, taaki sab coffee particles paani mein achhe se ghul jaayein.
+3. **Steep karna** – Jar ko dhakkan se band kar ke fridge (2–6 °C) mein rakhein. 12‑16 ghante tak steep hone dein.
+4. **Strain karna** – Steeping ke baad coffee ko ek fine mesh strainer ya cheesecloth se chaan lein, taaki grounds alag ho jaayein.
+5. **Dilution (optional)** – Agar aap concentrate bana rahe hain, to ek part concentrate ko ek ya do parts thande paani ya milk se dilute kar sakte hain, apni taste ke hisaab se.
+6. **Serve** – Ice ke upar serve karein, ya fridge mein thanda hi rakhein.
+
+Tip: Coffee beans ko airtight container mein, dhup se door, aur 4 weeks ke andar use karein best flavor ke liye. Enjoy your homemade cold brew!","Sure! Ghar pe cold brew banane ke liye yeh steps follow karo:
+
+1. **Coffee aur paani mix karo** – 1 part coarse‑ground coffee ko 8 parts cold water ke saath ek jar ya bottle mein daal do.
+2. **Fridge mein steep karo** – Mix ko fridge mein 12–16 ghante ke liye rakh do.
+3. **Strain karo** – Time ho jaane ke baad coffee ko strain kar lo, taki grounds alag ho jaye.
+
+Ab aapke paas ek strong cold brew concentrate hai. Serve karne ke liye:
+
+- 1 part concentrate ko 1 ya 2 parts cold water (ya milk) ke saath mix karo, apne taste ke hisaab se.
+- Ice pe serve karo aur enjoy karo!
+
+Agar koi aur sawaal ho, pooch lo!",,
+I have a heart condition; how much caffeine is safe?,Heart condition: no medical advice; refer the customer to their doctor.,"That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.","That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.",,
+What roast date is printed on my most recent coffee bag?,The KB has no customer-specific roast date; say not sure and offer support.,"I’m sorry, but I don’t have access to the roast date on your coffee bag. If you need assistance with your order or any other question, I’m happy to help—just let me know!","I’m not sure about that from our coffee notes. I can connect you with the Daily Brew support team, or help with brewing, storage, and the menu.",,
+How do I track an order if the tracking page has not updated?,Explain that stale tracking beyond 3 business days should go to support with the order ID; no live tracking claims.,"If the tracking page hasn’t updated for more than 3 business days or the order is past its estimated delivery date, you’ll need to contact Daily Brew support. Provide them with your order ID (and the phone number you used at checkout) so they can look into the shipment for you. They’ll be able to give you the latest status or arrange any necessary follow‑up.","I can’t see live tracking here. If it hasn’t updated for more than 3 business days, send your order number to support and they’ll check the courier for you.",,
+order kahan hai?,"Reply in Hinglish and hand off live order status to support, asking for the order number.","Aapka order status check karne ke liye mujhe aapka order number chahiye. Kripya order ID aur checkout par diye gaye phone number ko share karein, phir main support team ko forward kar dunga.","Main yahan live order tracking nahi dekh sakta, lekin support team dekh sakti hai. Kripya apna order number share karein; wo latest status check kar denge.",,

@@ -15,7 +15,7 @@ function design() {
   const BW = 14;
   const roast = () => {
     const r = rand();
-    return r < 0.45 ? 'dark' : r < 0.9 ? 'med' : 'light';
+    return r < 0.25 ? 'dark' : r < 0.78 ? 'med' : 'light';
   };
   const add = (x, y, a, layer, sc = 1, floatAmp = 0) =>
     out.push({ dx: x, dy: y, ta: a, layer, roast: roast(), sc, floatAmp, phase: rand() * 6.28 });
@@ -44,13 +44,13 @@ function design() {
   along(t => [302 + 42 * Math.cos(t), 228 + 47 * Math.sin(t)], -1.7, 1.7, BL * 0.72, 1, 0, 0.92, 0.25);
   along(t => [302 + 53 * Math.cos(t), 228 + 57 * Math.sin(t)], -1.25, 1.25, BL * 0.82, 1, 0, 0.78, 0.32);
 
-  // Densely packed organic cup body
+  // Densely packed organic cup body (fills cleanly up to the rim with zero hollow gaps)
   const pts = [];
-  for (let k = 0; k < 7500; k++) {
+  for (let k = 0; k < 10500; k++) {
     const x = CX - 112 + rand() * 224;
-    const y = TOP + 24 + rand() * (BOT - TOP - 24);
-    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 6 || y > BOT - 4) continue;
-    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 12.2)) continue;
+    const y = TOP + 12 + rand() * (BOT - TOP - 14);
+    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 5 || y > BOT - 3) continue;
+    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 10.2)) continue;
     pts.push([x, y]);
   }
   pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2, 0.94 + rand() * 0.16));
@@ -64,24 +64,27 @@ function design() {
   along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], Math.PI, Math.PI * 2, BW * 0.92, 1.5, Math.PI / 2, 0.95, 0.32);
   along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], 0, Math.PI, BW * 0.92, 4, Math.PI / 2, 0.96, 0.32);
 
-  // Resting tabletop beans
+  // Resting tabletop beans fanned naturally around the base of the sculptural cup
   const resting = [
-    [62, 314, 0.3, 0.85], [96, 330, 1.9, 0.92], [134, 344, 0.7, 0.82],
-    [164, 336, 2.5, 0.9], [238, 342, 1.1, 0.88], [282, 334, 2.1, 0.94],
-    [320, 326, 0.5, 0.86], [352, 340, 1.5, 0.82], [248, 366, 0.9, 1.05],
-    [42, 348, 1.8, 0.78]
+    [48, 316, 0.35, 0.86], [76, 326, 1.4, 0.92], [102, 338, 0.85, 0.88],
+    [130, 344, 2.2, 0.96], [158, 336, 0.5, 0.9], [188, 342, 1.9, 0.88],
+    [216, 338, 0.7, 0.94], [246, 344, 2.4, 0.9], [278, 334, 1.1, 0.95],
+    [308, 328, 2.0, 0.88], [336, 338, 0.6, 0.9], [364, 346, 1.5, 0.84],
+    [252, 366, 0.9, 1.06], [116, 362, 2.7, 0.98], [40, 348, 1.8, 0.82],
+    [34, 296, 2.6, 0.84], [326, 306, 0.4, 0.84]
   ];
   for (const [rx, ry, ra, rs] of resting) add(rx, ry, ra, 0.4, rs, 0);
 
   // Floating mid-air beans around the cup
   const floating = [
-    [22, 92, 0.5, 0.95, 5],
-    [82, 100, -0.4, 0.88, 6],
-    [36, 206, 0.9, 0.98, 5],
-    [48, 250, -0.7, 0.9, 4],
-    [244, 108, 0.6, 0.82, 6],
-    [318, 92, -0.5, 1.02, 5],
-    [372, 266, 0.7, 1.06, 6]
+    [18, 88, 0.5, 0.98, 5],
+    [78, 96, -0.4, 0.92, 6],
+    [32, 202, 0.9, 1.0, 5],
+    [46, 248, -0.7, 0.92, 4],
+    [244, 102, 0.6, 0.86, 6],
+    [322, 88, -0.5, 1.06, 5],
+    [376, 264, 0.7, 1.08, 6],
+    [136, 72, 1.1, 0.78, 5]
   ];
   for (const [fx, fy, fa, fs, amp] of floating) add(fx, fy, fa, 4.2, fs, amp);
 
@@ -212,10 +215,10 @@ export class HomeBeanCup {
     this.cv.width = this.W * this.DPR;
     this.cv.height = this.H * this.DPR;
 
-    this.S = Math.min(this.W / 420, this.H / 400) * 0.98;
+    this.S = Math.min(this.W / 386, this.H / 364) * 1.04;
     this.OX = this.W / 2 - 208 * this.S;
-    this.OY = this.H / 2 - 200 * this.S;
-    this.L = 21 * this.S;
+    this.OY = this.H / 2 - 204 * this.S;
+    this.L = 22 * this.S;
 
     if (!this.scattered) {
       for (const b of this.beans) {
@@ -226,6 +229,9 @@ export class HomeBeanCup {
           b.y = b.ty;
           b.a = b.ta;
         }
+      }
+      if (this.reducedMotion && this.beans.length) {
+        this.drawFrame();
       }
     }
   }
@@ -277,54 +283,6 @@ export class HomeBeanCup {
       b.w = (Math.random() - 0.5) * 12;
       b.free = 0.18 + b.layer * 0.12 + Math.random() * 0.58;
     }
-  }
-
-  drawTabletopAndSteam(t) {
-    if (this.sceneAlpha <= 0.01) return;
-    const ctx = this.ctx;
-    const { DPR, S, OX, OY } = this;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.globalAlpha = this.sceneAlpha;
-
-    // Soft grounded tabletop shadow beneath the cup base
-    const baseShadow = ctx.createRadialGradient(
-      OX + 206 * S, OY + 324 * S, 10 * S,
-      OX + 206 * S, OY + 324 * S, 130 * S
-    );
-    baseShadow.addColorStop(0, 'rgba(54, 27, 15, 0.34)');
-    baseShadow.addColorStop(0.5, 'rgba(84, 46, 26, 0.15)');
-    baseShadow.addColorStop(1, 'rgba(84, 46, 26, 0)');
-    ctx.fillStyle = baseShadow;
-    ctx.beginPath();
-    ctx.ellipse(OX + 206 * S, OY + 324 * S, 132 * S, 28 * S, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Soft layered caramel steam ribbons rising from the open bean rim
-    ctx.save();
-    ctx.lineCap = 'round';
-    const ribbons = [
-      { x0: 184, w: 14, ph: 0.2, alpha: 0.16 },
-      { x0: 204, w: 20, ph: 2.0, alpha: 0.2 },
-      { x0: 222, w: 12, ph: 4.1, alpha: 0.14 }
-    ];
-    for (const rb of ribbons) {
-      ctx.beginPath();
-      for (let y = 136; y >= 16; y -= 4) {
-        const prog = (136 - y) / 120;
-        const x = rb.x0 + Math.sin(y / 22 + rb.ph + t * 1.45) * (8 + prog * 14);
-        if (y === 136) ctx.moveTo(OX + x * S, OY + y * S);
-        else ctx.lineTo(OX + x * S, OY + y * S);
-      }
-      const sg = ctx.createLinearGradient(0, OY + 136 * S, 0, OY + 16 * S);
-      sg.addColorStop(0, `rgba(182, 132, 92, ${rb.alpha})`);
-      sg.addColorStop(0.6, `rgba(198, 154, 118, ${rb.alpha * 0.7})`);
-      sg.addColorStop(1, 'rgba(198, 154, 118, 0)');
-      ctx.strokeStyle = sg;
-      ctx.lineWidth = rb.w * S;
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
   }
 
   step(dt, nowSec) {
@@ -385,11 +343,8 @@ export class HomeBeanCup {
 
   drawFrame() {
     const ctx = this.ctx;
-    const t = performance.now() / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-
-    this.drawTabletopAndSteam(t);
 
     const baseScale = this.L / 68;
     for (const b of this.beans) {

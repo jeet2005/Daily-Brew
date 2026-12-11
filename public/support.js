@@ -419,25 +419,44 @@ $('#buddyForm').addEventListener('submit', async e => {
     });
     const data = await response.json();
     waiting.remove();
-    addMessage(
-      response.ok ? data.answer : `${data.error || 'Brew Buddy is unavailable.'} Add GROQ_API_KEY for live model answers.`,
-      'assistant'
-    );
+    if (response.ok) {
+      const modeTag =
+        data.route === 'retrieval-llm' || data.route === 'empathetic-llm'
+          ? 'Groq AI live'
+          : data.route === 'retrieval-local-no-key'
+          ? 'Local KB fallback'
+          : 'Instant KB';
+      addMessage(`${data.answer} (${modeTag})`, 'assistant');
+    } else {
+      addMessage(`${data.error || 'Brew Buddy is unavailable.'} Add GROQ_API_KEY for live model answers.`, 'assistant');
+    }
+    refreshHealth();
   } catch {
     waiting.remove();
     addMessage('I couldn’t reach the local helper just now. Try again in a moment.', 'assistant');
   }
 });
 
-fetch('/api/health')
-  .then(r => (r.ok ? r.json() : null))
-  .then(health => {
+async function refreshHealth() {
+  try {
+    const r = await fetch('/api/health');
+    if (!r.ok) return;
+    const health = await r.json();
     const badge = $('#storageStatus');
     if (badge && health?.storage) {
+      const connected = health.storage === 'MongoDB';
+      badge.classList.toggle('is-connected', connected);
       badge.innerHTML = `<i></i> ${safe(String(health.storage).toUpperCase())}`;
     }
-  })
-  .catch(() => {});
+    const modelNote = $('#deskModelNote');
+    if (modelNote && health?.ai) {
+      const isGroq = health.ai === 'Groq AI';
+      modelNote.innerHTML = `<span class="status-dot"></span> BM25 RETRIEVAL · ${isGroq ? 'GROQ AI CONNECTED' : 'LOCAL KB FALLBACK'}`;
+    }
+  } catch {}
+}
+
+refreshHealth();
 
 fetch('/api/auth/me')
   .then(r => (r.ok ? r.json() : { authenticated: false, user: null, demo_enabled: false }))

@@ -3,15 +3,18 @@ const { MongoClient } = require('mongodb');
 const { classifyLookup, getOrders, getTickets, normalizeOrder, normalizeTicket, normalizePhone, suggest, flags } = require('./orders');
 const { encodeCursor, mongoCursorCondition } = require('./pagination');
 
-let client = null, db = null, state = 'CSV fallback';
+let client = null, db = null, state = 'CSV fallback', lastError = '';
 
 async function connectMongo() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
-    console.warn('MONGODB_URI is not configured; using CSV in-memory mode.');
+    lastError = 'MONGODB_URI is not configured';
+    state = 'CSV fallback';
     return false;
   }
-  client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000, connectTimeoutMS: 10000, appName: 'DailyBrew' });
+  if (db) return true;
+  if (client) await client.close().catch(() => {});
+  client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, connectTimeoutMS: 8000, appName: 'DailyBrew' });
   try {
     await client.connect();
     db = client.db(process.env.DB_NAME || 'daily_brew');
@@ -25,9 +28,12 @@ async function connectMongo() {
       db.collection('tickets').createIndex({ status: 1, created_at: -1, ticket_id: -1 })
     ]);
     state = 'MongoDB';
+    lastError = '';
     console.log('MongoDB Atlas or server connected; indexed collections are ready.');
     return true;
   } catch (error) {
+    lastError = error.message;
+    state = 'CSV fallback';
     console.warn(`MongoDB unavailable (${error.message}); using CSV in-memory mode.`);
     await client.close().catch(() => {});
     client = null;
@@ -36,7 +42,20 @@ async function connectMongo() {
   }
 }
 
+async function ensureMongo() {
+  if (db) {
+    try {
+      await db.command({ ping: 1 });
+      return true;
+    } catch {
+      await closeMongo();
+    }
+  }
+  return connectMongo();
+}
+
 function getMongoState() { return state; }
+function getMongoError() { return lastError; }
 function getDatabase() { if (!db) throw new Error('MongoDB is not connected'); return db; }
 function collections() { if (!db) throw new Error('MongoDB is not connected'); return { orders: db.collection('orders'), tickets: db.collection('tickets') }; }
 
@@ -169,14 +188,17 @@ async function seedMongo() {
 }
 
 async function closeMongo() {
-  if (client) await client.close();
+  if (client) await client.close().catch(() => {});
   client = null;
   db = null;
+  state = 'CSV fallback';
 }
 
 module.exports = {
   connectMongo,
+  ensureMongo,
   getMongoState,
+  getMongoError,
   getDatabase,
   searchMongoOrders,
   getMongoTickets,

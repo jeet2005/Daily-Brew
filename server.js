@@ -17,6 +17,7 @@ const {
 } = require('./src/orders');
 const {
   connectMongo,
+  ensureMongo,
   getMongoState,
   searchMongoOrders,
   getMongoTickets,
@@ -73,7 +74,14 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
     const mongo = getMongoState() === 'MongoDB';
 
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return send(res, 200, { ok: true, service: 'Daily Brew demo', storage: getMongoState() });
+      if (env.MONGODB_URI && getMongoState() !== 'MongoDB') await ensureMongo();
+      return send(res, 200, {
+        ok: true,
+        service: 'Daily Brew demo',
+        storage: getMongoState(),
+        ai: env.GROQ_API_KEY ? 'Groq AI' : 'Local KB fallback',
+        ai_model: env.GROQ_API_KEY ? 'openai/gpt-oss-20b' : 'local-fallback'
+      });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/auth/me') {
@@ -286,7 +294,7 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
     }
 
     if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
-    let requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+    let requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname === '/support' ? '/support.html' : url.pathname);
     const file = path.resolve(root, '.' + requested);
     if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
       return send(res, 403, { error: 'Forbidden' });

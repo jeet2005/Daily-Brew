@@ -14,8 +14,24 @@ export class CoffeeMascot {
     this.statusTagEl = statusTagEl;
     this.particles = particles;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.baseStatusLabel = 'ONLINE · READY';
 
     this.initInteractions();
+    this.syncHealth();
+  }
+
+  async syncHealth() {
+    try {
+      const res = await fetch('/api/health');
+      if (!res.ok) return;
+      const health = await res.json();
+      const isGroq = health.ai === 'Groq AI';
+      this.baseStatusLabel = isGroq ? 'GROQ AI · READY' : 'LOCAL KB · FALLBACK';
+      this.mascotWrapEl?.closest('#buddyPopup')?.classList.toggle('is-groq-live', isGroq);
+      if (this.statusTagEl && this.mascotWrapEl?.dataset.mood !== 'thinking') {
+        this.statusTagEl.textContent = this.baseStatusLabel;
+      }
+    } catch {}
   }
 
   initInteractions() {
@@ -70,20 +86,41 @@ export class CoffeeMascot {
     this.mascotWrapEl.classList.add('mascot-hop');
   }
 
-  setMood(mood) {
+  setMood(mood, routeLabel = '') {
     if (this.mascotWrapEl) {
       this.mascotWrapEl.dataset.mood = mood;
     }
     if (this.statusTagEl) {
       this.statusTagEl.textContent =
-        mood === 'thinking' ? 'BREWING ANSWER…' : mood === 'error' ? 'CONNECTION ISSUE' : 'ONLINE · READY';
+        mood === 'thinking'
+          ? 'BREWING ANSWER…'
+          : mood === 'error'
+          ? 'CONNECTION ISSUE'
+          : routeLabel || this.baseStatusLabel;
     }
   }
 
-  addMessage(text, role, extraClass = '') {
+  addMessage(text, role, extraClass = '', sourceTopics = [], route = '') {
     const node = document.createElement('div');
     node.className = `buddy-msg ${role === 'user' ? 'buddy-msg--user' : 'buddy-msg--bot'}${extraClass ? ` ${extraClass}` : ''}`;
-    node.textContent = text;
+    const body = document.createElement('span');
+    body.textContent = text;
+    node.append(body);
+    const topics = [...new Set((sourceTopics || []).filter(Boolean))];
+    if (role !== 'user' && !extraClass.includes('pending') && !extraClass.includes('error') && (topics.length || route)) {
+      const src = document.createElement('small');
+      src.className = 'buddy-sources';
+      const engine =
+        route === 'retrieval-llm' || route === 'empathetic-llm'
+          ? 'Groq AI'
+          : route === 'retrieval-local-no-key'
+          ? 'Local KB fallback'
+          : route.includes('skip-llm')
+          ? 'Instant KB'
+          : '';
+      src.textContent = [engine, topics.length ? topics.join(' · ') : ''].filter(Boolean).join(' · ');
+      node.append(src);
+    }
     this.messagesEl.append(node);
     node.scrollIntoView({ block: 'nearest', behavior: this.reducedMotion ? 'auto' : 'smooth' });
     return node;
@@ -111,11 +148,24 @@ export class CoffeeMascot {
       pending.remove();
 
       if (response.ok) {
-        this.addMessage(payload.answer || 'I couldn’t find an answer for that just yet.', 'bot');
-        this.setMood('reply');
+        const isLiveLlm = payload.route === 'retrieval-llm' || payload.route === 'empathetic-llm';
+        if (isLiveLlm) this.baseStatusLabel = 'GROQ AI · READY';
+        this.addMessage(
+          payload.answer || 'I couldn’t find an answer for that just yet.',
+          'bot',
+          '',
+          payload.source_topics || payload.sources || [],
+          payload.route || ''
+        );
+        const replyTag = isLiveLlm
+          ? 'GROQ AI · LIVE'
+          : payload.route === 'retrieval-local-no-key'
+          ? 'LOCAL KB · FALLBACK'
+          : 'INSTANT KB · READY';
+        this.setMood('reply', replyTag);
         this.hop();
         this.triggerOrbit();
-        setTimeout(() => this.setMood('idle'), 2000);
+        setTimeout(() => this.setMood('idle'), 2200);
       } else {
         this.addMessage(
           payload.error || 'Brew Buddy couldn’t connect right now. Try again in a moment.',

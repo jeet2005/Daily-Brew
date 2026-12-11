@@ -42,18 +42,26 @@ function isHttpsRequest(request) {
 
 async function withMongo(env, callback) {
   if (!env.MONGODB_URI) throw new Error('MONGODB_URI is not configured.');
-  const client = new MongoClient(env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 10000,
-    connectTimeoutMS: 10000,
-    appName: 'DailyBrewWorker'
-  });
-  try {
-    await client.connect();
-    const db = client.db(env.DB_NAME || 'daily_brew');
-    return await callback(db);
-  } finally {
-    await client.close().catch(() => {});
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const client = new MongoClient(env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+      maxPoolSize: 2,
+      appName: 'DailyBrewWorker'
+    });
+    try {
+      await client.connect();
+      const db = client.db(env.DB_NAME || 'daily_brew');
+      return await callback(db);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) await new Promise(r => setTimeout(r, 350));
+    } finally {
+      await client.close().catch(() => {});
+    }
   }
+  throw lastErr;
 }
 
 function combineAnd(baseFilter, extraFilter) {
@@ -64,12 +72,14 @@ function combineAnd(baseFilter, extraFilter) {
 }
 
 async function health(env) {
-  if (!env.MONGODB_URI) return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB not configured' });
+  const ai = env.GROQ_API_KEY ? 'Groq AI' : 'Local KB fallback';
+  const ai_model = env.GROQ_API_KEY ? 'openai/gpt-oss-20b' : 'local-fallback';
+  if (!env.MONGODB_URI) return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB not configured', ai, ai_model });
   try {
     await withMongo(env, db => db.command({ ping: 1 }));
-    return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB' });
+    return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB', ai, ai_model });
   } catch {
-    return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB unavailable' });
+    return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB unavailable', ai, ai_model });
   }
 }
 

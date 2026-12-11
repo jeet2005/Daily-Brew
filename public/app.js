@@ -120,8 +120,20 @@ document.querySelectorAll('[data-open-buddy]').forEach(el => {
   });
 });
 
-// 7. Populate Final Section with Realistic Procedural Bean Cutouts
+// 7. Populate Hero Depth Bokeh Beans + Final Section Scattered Beans
 const beanUrls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
+const heroDepthWrap = document.getElementById('heroDepthBeans');
+if (heroDepthWrap) {
+  heroDepthWrap.innerHTML = [
+    `<img class="depth-bean db-tl" src="${beanUrls[0]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-tr" src="${beanUrls[2]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-tm" src="${beanUrls[3]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-rm" src="${beanUrls[5]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-bl" src="${beanUrls[4]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-bc" src="${beanUrls[1]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-br" src="${beanUrls[2]}" alt="" aria-hidden="true">`
+  ].join('');
+}
 const finalBeansWrap = document.getElementById('finalScatteredBeans');
 if (finalBeansWrap) {
   finalBeansWrap.innerHTML = beanUrls

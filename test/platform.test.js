@@ -43,7 +43,9 @@ test('retrieval and language-matching fix English vs Hinglish drift', async () =
       return { answer: 'Yes, within 7 days.', input_tokens: 10, output_tokens: 5 };
     }
   });
+  assert.match(seenMessages[0].content, /everyday language/i);
   assert.match(seenMessages[1].content, /Response Language: English ONLY/i);
+  assert.match(seenMessages[1].content, /Coffee notes:/i);
   assert.match(baselinePrompt('How much caffeine is in a 200 ml bottle?'), /Response Language: English ONLY/i);
 });
 
@@ -256,4 +258,27 @@ test('auth secret tampering and pagination utilities behave safely', () => {
   const p2 = paginateArray(sample, { idField: 'id', limit: 2, cursor: dec.cursor });
   assert.deepEqual(p2.items.map(x => x.id), ['A1']);
   assert.equal(p2.page.has_more, false);
+});
+
+test('Brew Buddy handles greetings warmly, /support route resolves, and /api/health reports engine state', async () => {
+  const { answer } = require('../src/brew-buddy');
+  let called = 0;
+  const hi = await answer('Hi!', { call: async () => { called++; throw Error('should not be called'); } });
+  assert.equal(called, 0);
+  assert.equal(hi.route, 'greeting-skip-llm');
+  assert.match(hi.answer, /Welcome to Daily Brew/i);
+
+  await withServer(async baseUrl => {
+    const [healthRes, supRes, homeRes] = await Promise.all([
+      fetch(`${baseUrl}/api/health`),
+      fetch(`${baseUrl}/support`),
+      fetch(`${baseUrl}/`)
+    ]);
+    assert.equal(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.ok('storage' in health && 'ai' in health && 'ai_model' in health);
+    assert.equal(supRes.status, 200);
+    const homeHtml = await homeRes.text();
+    assert.doesNotMatch(homeHtml, /\/support\.html/);
+  });
 });

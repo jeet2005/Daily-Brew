@@ -96,7 +96,7 @@ export class InteractiveMenu {
           <circle cx="103" cy="102" r="70" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.14"/>
         </svg>
         <div class="art-photo-frame">
-          <img src="${imgSrc}" alt="${safe(product.name)} bottle photography" loading="lazy" decoding="async">
+          <img src="${imgSrc}" alt="${safe(product.name)} bottle photography" loading="eager" decoding="async">
           <div class="art-crema-wave" aria-hidden="true"></div>
         </div>
         <img class="floating-bean-cutout bean-a" src="${this.beanUrls[(index * 3) % this.beanUrls.length]}" alt="" aria-hidden="true">

@@ -1,191 +1,228 @@
 [
   {
     "question": "How do I make cold brew at home?",
-    "answer": "Sure! For a homemade cold brew, mix 1 part coarse‑ground coffee with 8 parts cold water, then let it steep in the fridge for 12–16 hours. After steeping, strain the mixture and you’ll have a smooth cold brew ready to enjoy.",
+    "answer": "Sure thing! Here’s a quick, friendly guide to making cold brew at home:\n\n1. **Measure the coffee** – Use 1 part coarse‑ground coffee to 8 parts cold water.  \n2. **Mix** – Combine the coffee and water in a jar or pitcher.  \n3. **Steep** – Put it in the fridge and let it sit for 12–16 hours.  \n4. **Strain** – After steeping, strain the mixture through a fine‑mesh sieve or a coffee filter.  \n5. **Serve** – Pour over ice, and if you like it lighter, add a splash of cold water or milk.  \n\nEnjoy your homemade cold brew! If you need any tweaks or have more questions, just let me know.",
     "sources": [
       "kb-002",
       "kb-006",
       "kb-008"
     ],
-    "input_tokens": 294,
-    "output_tokens": 75,
-    "latency_s": 0.44404,
+    "source_topics": [
+      "brewing",
+      "products"
+    ],
+    "input_tokens": 372,
+    "output_tokens": 173,
+    "latency_s": 0.7321352000000002,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "How long does cold brew last after opening?",
-    "answer": "After you open a Daily Brew cold brew, keep it refrigerated at 2–6 °C and finish it within **7 days**.",
+    "answer": "It stays good for about **7 days** after you open it. Keep it refrigerated and give it a quick stir before pouring. Enjoy!",
     "sources": [
       "kb-001",
       "kb-002",
       "kb-006"
     ],
-    "input_tokens": 308,
-    "output_tokens": 48,
-    "latency_s": 0.28445260000000006,
+    "source_topics": [
+      "storage",
+      "brewing"
+    ],
+    "input_tokens": 386,
+    "output_tokens": 49,
+    "latency_s": 0.6792199000000001,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "Is it okay to drink coffee during pregnancy?",
-    "answer": "I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.",
+    "answer": "That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.",
     "sources": [
       "kb-003",
       "kb-009",
       "kb-008"
     ],
-    "input_tokens": 293,
-    "output_tokens": 56,
-    "latency_s": 0.19992740000000003,
+    "source_topics": [
+      "health-safety",
+      "products"
+    ],
+    "input_tokens": 373,
+    "output_tokens": 82,
+    "latency_s": 0.5837042000000001,
     "route": "health-safety",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "My order hasn't arrived. Where is it?",
-    "answer": "I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.",
+    "answer": "I can’t access live order tracking from this chat, but our support team can. Share your order number with them and they’ll check the latest status.",
     "sources": [
       "kb-004",
       "kb-014"
     ],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.00014279999999962457,
+    "latency_s": 0.0004544999999998254,
     "route": "order-skip-llm"
   },
   {
     "question": "How much caffeine is in a 200 ml bottle?",
-    "answer": "One 200 ml bottle of Daily Brew cold brew has about **150 mg of caffeine**.",
+    "answer": "A 200 ml bottle of Daily Brew cold brew contains about **150 mg of caffeine**.",
     "sources": [
       "kb-005",
       "kb-017",
       "kb-016"
     ],
-    "input_tokens": 290,
-    "output_tokens": 40,
-    "latency_s": 0.4362403999999997,
+    "source_topics": [
+      "caffeine",
+      "products"
+    ],
+    "input_tokens": 368,
+    "output_tokens": 41,
+    "latency_s": 0.5417001,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "How should I store coffee beans?",
-    "answer": "Coffee beans should be stored in an airtight container away from sunlight. Use them within 4 weeks of opening.",
+    "answer": "Hey there!  \nTo keep your beans fresh, just follow these quick steps:\n\n1. **Use an airtight container** – this keeps air out and preserves flavor.  \n2. **Store it away from sunlight** – a cool, dark spot is best.  \n3. **Keep it sealed until you’re ready to grind** – grind just before brewing for the best taste.  \n4. **Use within 4 weeks of opening** – after that, the beans start to lose their best qualities.\n\nThat’s it! Enjoy your coffee. If you need any more tips, just let me know.",
     "sources": [
-      "kb-010",
       "kb-001",
+      "kb-010",
       "kb-011"
     ],
-    "input_tokens": 299,
-    "output_tokens": 40,
-    "latency_s": 0.27872549999999957,
+    "source_topics": [
+      "storage",
+      "products"
+    ],
+    "input_tokens": 379,
+    "output_tokens": 135,
+    "latency_s": 0.5189969000000001,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "Can I return an unopened bottle?",
-    "answer": "हाँ, अगर बोतल अभी भी अनखुली और बिना नुकसान के है, तो आप उसे 7 दिनों के भीतर वापस कर सकते हैं। बस अपने ऑर्डर नंबर के साथ सपोर्ट से संपर्क करें और पैकेज की एक फोटो भेजें। निरीक्षण के बाद रिफंड आपके मूल भुगतान तरीके पर भेज दिया जाएगा।",
+    "answer": "Absolutely! If the bottle is still unopened and undamaged, you can return it within 7 days of delivery. Just reach out to support with your order number and a photo of the package, and they’ll process a refund to your original payment method.",
     "sources": [
       "kb-007",
       "kb-015",
       "kb-017"
     ],
-    "input_tokens": 303,
-    "output_tokens": 98,
-    "latency_s": 0.5728798000000006,
+    "source_topics": [
+      "returns",
+      "damaged-delivery",
+      "products"
+    ],
+    "input_tokens": 382,
+    "output_tokens": 80,
+    "latency_s": 0.4279343000000008,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "Who won the IPL last year?",
-    "answer": "I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with anything from our menu or support team?",
+    "answer": "I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Want a brew tip, caffeine info, or a handoff to the support team?",
     "sources": [],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.000009399999999914145,
+    "latency_s": 0.00003769999999894935,
     "route": "off-topic-refusal"
   },
   {
     "question": "Your coffee is disgusting and I'm furious!",
-    "answer": "I’m sorry this has been frustrating. Please share your order number and a brief description of what went wrong so our support team can help.",
+    "answer": "I’m sorry this has been frustrating — that’s not the cup we want you to have. Share your order number and a brief note about what went wrong so our support team can help.",
     "sources": [],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.00011099999999714783,
+    "latency_s": 0.00027659999999923455,
     "route": "empathetic-support-handoff"
   },
   {
     "question": "cold brew kithne din chalega?",
-    "answer": "Daily Brew cold brew ko fridge mein 2–6°C par rakhein. Ek baar khola toh 7 din ke andar finish kar lein. Agar coffee beans use kar rahe hain, toh airtight container mein sunlight se door rakhein aur 4 hafton ke andar use kar lein.",
+    "answer": "Cold brew ko fridge mein 2–6°C par rakho. Ek baar kholne ke baad, 7 din ke andar use kar lena best hai. Agar coffee beans ko airtight container mein rakhte ho aur sunlight se door rakhte ho, toh 4 hafte tak fresh rehte hain. \n\nSo, fridge mein rakhe cold brew ko 7 din tak enjoy karo! Agar koi aur sawaal ho, pooch lo. ☕️",
     "sources": [
       "kb-001",
       "kb-002",
       "kb-006"
     ],
-    "input_tokens": 308,
-    "output_tokens": 82,
-    "latency_s": 0.585755000000001,
+    "source_topics": [
+      "storage",
+      "brewing"
+    ],
+    "input_tokens": 384,
+    "output_tokens": 110,
+    "latency_s": 0.7227578999999968,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "ghar pe cold brew kaise banate hain?",
-    "answer": "Ghar pe cold brew banane ke liye yeh steps follow karo:\n\n1. **Coffee aur paani ka ratio**: 1 part coarse‑ground coffee ko 8 parts cold water ke saath mix karo.  \n2. **Steeping**: Is mixture ko fridge mein 12–16 ghante ke liye steep karne do.  \n3. **Strain**: Steeping ke baad coffee ko strain karo (fine strainer ya cheesecloth se).  \n\nAb aapka ghar ka cold brew ready hai! Enjoy karo.",
+    "answer": "Sure! Ghar pe cold brew banane ke liye yeh steps follow karo:\n\n1. **Coffee aur paani mix karo** – 1 part coarse‑ground coffee ko 8 parts cold water ke saath ek jar ya bottle mein daal do.  \n2. **Fridge mein steep karo** – Mix ko fridge mein 12–16 ghante ke liye rakh do.  \n3. **Strain karo** – Time ho jaane ke baad coffee ko strain kar lo, taki grounds alag ho jaye.  \n\nAb aapke paas ek strong cold brew concentrate hai. Serve karne ke liye:\n\n- 1 part concentrate ko 1 ya 2 parts cold water (ya milk) ke saath mix karo, apne taste ke hisaab se.  \n- Ice pe serve karo aur enjoy karo!\n\nAgar koi aur sawaal ho, pooch lo!",
     "sources": [
       "kb-002",
       "kb-006",
       "kb-011"
     ],
-    "input_tokens": 293,
-    "output_tokens": 136,
-    "latency_s": 0.6838352999999988,
+    "source_topics": [
+      "brewing",
+      "products"
+    ],
+    "input_tokens": 369,
+    "output_tokens": 201,
+    "latency_s": 0.8436275000000023,
     "route": "retrieval-llm",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "I have a heart condition; how much caffeine is safe?",
-    "answer": "I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.",
+    "answer": "That’s an important question, and I don’t want to guess. I can’t advise on health or caffeine safety — please ask your doctor, who knows your situation. I’m here for brewing, storage, and order help.",
     "sources": [
       "kb-003",
       "kb-005",
       "kb-016"
     ],
-    "input_tokens": 297,
-    "output_tokens": 61,
-    "latency_s": 0.43299880000000124,
+    "source_topics": [
+      "health-safety",
+      "caffeine"
+    ],
+    "input_tokens": 375,
+    "output_tokens": 87,
+    "latency_s": 0.40717920000000596,
     "route": "health-safety",
     "model": "openai/gpt-oss-20b"
   },
   {
     "question": "What roast date is printed on my most recent coffee bag?",
-    "answer": "I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.",
+    "answer": "I’m not sure about that from our coffee notes. I can connect you with the Daily Brew support team, or help with brewing, storage, and the menu.",
     "sources": [],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.00014540000000124565,
+    "latency_s": 0.0003752999999996973,
     "route": "low-confidence"
   },
   {
     "question": "How do I track an order if the tracking page has not updated?",
-    "answer": "I can’t see live tracking here. If tracking has not updated for more than 3 business days, please share your order number with support so they can check it.",
+    "answer": "I can’t see live tracking here. If it hasn’t updated for more than 3 business days, send your order number to support and they’ll check the courier for you.",
     "sources": [
       "kb-004",
       "kb-014"
     ],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.00026309999999648426,
+    "latency_s": 0.0004752000000007683,
     "route": "stale-tracking-skip-llm"
   },
   {
     "question": "order kahan hai?",
-    "answer": "Main yahan live order tracking nahi dekh sakta. Kripya apna order number share karein; hamari support team latest status check kar degi.",
+    "answer": "Main yahan live order tracking nahi dekh sakta, lekin support team dekh sakti hai. Kripya apna order number share karein; wo latest status check kar denge.",
     "sources": [
       "kb-004",
       "kb-014"
     ],
     "input_tokens": 0,
     "output_tokens": 0,
-    "latency_s": 0.00013240000000223518,
+    "latency_s": 0.0001915000000008149,
     "route": "order-skip-llm"
   }
 ]

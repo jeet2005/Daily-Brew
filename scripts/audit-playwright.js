@@ -3,6 +3,7 @@ const { chromium, firefox, webkit } = require('playwright');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { createAppServer } = require('../server');
 const { clearRuntimeOrders } = require('../src/orders');
+const { connectMongo, getMongoState, collections, closeMongo } = require('../src/mongo');
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900, isMobile: false, hasTouch: false },
@@ -169,9 +170,23 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
 
   await page.click('#bagClose');
 
-  // Floating Brew Buddy test
+  // Floating Brew Buddy test (including compact header geometry so close button & mascot never clip/expand)
   await page.click('#floatingBuddyBtn');
   await page.waitForSelector('#buddyPopup:not([hidden])');
+  const buddyBox = await page.locator('#buddyPopup').boundingBox();
+  const mascotBox = await page.locator('#mascotStage').boundingBox();
+  const closeBox = await page.locator('#closeBuddyBtn').boundingBox();
+  assert.ok(mascotBox && mascotBox.height <= 64, `Expected compact mascot header height <= 64px, got ${mascotBox?.height}`);
+  assert.ok(
+    buddyBox && closeBox && closeBox.x + closeBox.width <= buddyBox.x + buddyBox.width + 1,
+    'Expected close button strictly inside #buddyPopup'
+  );
+  const zOrderOk = await page.evaluate(() => {
+    const popupZ = Number(getComputedStyle(document.getElementById('buddyPopup')).zIndex) || 0;
+    const canvasZ = Number(getComputedStyle(document.getElementById('beanParticleCanvas')).zIndex) || 0;
+    return popupZ > canvasZ;
+  });
+  assert.ok(zOrderOk, 'Expected #buddyPopup z-index above #beanParticleCanvas');
   axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} brew-buddy-popup`));
   await page.fill('#buddyQuestion', 'Where is my order?');
   await page.click('#buddyForm button[type="submit"]');
@@ -241,16 +256,20 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const summary = [];
-  let phoneCounter = 10001000;
+  const testPhones = [];
+  let phoneCounter = Number(String(Date.now()).slice(-7)) * 10;
 
   try {
+    await connectMongo();
     for (const b of browsers) {
       const instance = await b.launcher.launch(b.options);
       try {
         for (const vp of VIEWPORTS) {
           clearRuntimeOrders();
           phoneCounter += 1;
-          const result = await auditBrowserViewport(instance, b.name, baseUrl, vp, String(phoneCounter));
+          const seed = String(phoneCounter).padStart(8, '0').slice(-8);
+          testPhones.push(`98${seed}`);
+          const result = await auditBrowserViewport(instance, b.name, baseUrl, vp, seed);
           summary.push(result);
         }
       } finally {
@@ -259,6 +278,10 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
     }
   } finally {
     clearRuntimeOrders();
+    if (getMongoState() === 'MongoDB' && testPhones.length) {
+      await collections().orders.deleteMany({ customer_phone: { $in: testPhones } }).catch(() => {});
+    }
+    await closeMongo();
     server.closeAllConnections?.();
     await new Promise(resolve => server.close(resolve));
   }

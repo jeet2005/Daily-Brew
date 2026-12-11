@@ -4,6 +4,23 @@ test('offer window includes start and excludes end',()=>{const o={startsAt:'2026
 test('BM25 aliases retrieve the right entry for Hinglish',()=>{assert.equal(retrieve('cold brew kitne din chalega?')[0].id,'kb-001');assert.equal(retrieve('ghar pe cold brew kaise banate hain?')[0].id,'kb-002');assert.equal(retrieve('order kahan hai?')[0].id,'kb-004')});
 test('health questions always include the safety entry kb-003',()=>{for(const q of ['coffee during pregnancy','I have a heart condition','my medication and coffee'])assert.ok(retrieve(q).some(e=>e.id==='kb-003'))});
 test('order-status requests skip the model call and reply in Hinglish',async()=>{let called=0;const result=await answer('order kahan hai?',{call:async()=>{called++;throw Error('should not be called')}});assert.equal(called,0);assert.equal(result.route,'order-skip-llm');assert.match(result.answer,/support team/i);assert.equal(isOrderStatus('where is my order?'),true)});
+test('RAG answers stay fact-grounded but use a friendly prompt instead of dumping KB text',async()=>{
+  let seen=null;
+  await answer('How do I make cold brew at home?',{call:async({messages})=>{seen=messages;return{answer:'Mix 1:8, steep 12–16 hours, then strain.',input_tokens:8,output_tokens:12};}});
+  assert.match(seen[0].content,/everyday language/i);
+  assert.doesNotMatch(seen[1].content,/kb-00/i);
+  const previous=process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  try{
+    const local=await answer('How do I make cold brew at home?');
+    assert.equal(local.route,'retrieval-local-no-key');
+    assert.match(local.answer,/Happy to help/i);
+    assert.match(local.answer,/12–16 hours|12-16 hours/i);
+    assert.ok(local.source_topics.includes('brewing'));
+  }finally{
+    if(previous!==undefined) process.env.GROQ_API_KEY=previous;
+  }
+});
 test('stale tracking and angry messages use focused support handoffs without retrieval calls',async()=>{let called=0;const call=async()=>{called++;throw Error('should not be called')};const stale=await answer('How do I track an order if the tracking page has not updated?',{call});assert.equal(stale.route,'stale-tracking-skip-llm');assert.match(stale.answer,/3 business days/i);const angry=await answer('Your coffee is disgusting and I am furious!',{call});assert.equal(angry.route,'empathetic-support-handoff');assert.match(angry.answer,/sorry/i);assert.match(angry.answer,/order number/i);assert.equal(called,0)});
 test('the evaluation has fifteen questions and a matching expectation for each',()=>{const fs=require('node:fs');const path=require('node:path');const root=path.join(__dirname,'..','eval');const questions=fs.readFileSync(path.join(root,'questions.txt'),'utf8').trim().split(/\r?\n/);const expected=fs.readFileSync(path.join(root,'expected.md'),'utf8').trim().split(/\r?\n/);assert.equal(questions.length,15);assert.equal(expected.length,questions.length)});
 test('phone normalization accepts India prefix and punctuation',()=>{assert.equal(normalizePhone('+91 98765-00011'),'9876500011');assert.equal(normalizePhone('09876500011'),'9876500011')});
