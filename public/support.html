@@ -1,1 +1,126 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FFF4E5"><title>Order desk — Daily Brew</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"></head><body class="support-page"><header class="nav shell"><a class="wordmark" href="/">daily<span>brew</span><i>®</i></a><nav><a href="/">Shop coffee</a><a href="/support.html" aria-current="page">Order desk</a></nav><div class="nav-actions"><span class="desk-status"><i></i> TEAM ONLINE</span></div></header><main class="shell desk"><div class="desk-heading"><div><span class="eyebrow">DAILY BREW / INTERNAL TOOLS</span><h1>Order <em>desk.</em></h1><p>Find a customer, understand the context, and reply with care.</p></div><div class="desk-stat"><span>DEMO DATASET</span><b id="orderCount">—</b><small>sample orders</small></div></div><section class="desk-workspace"><aside class="order-panel"><div class="panel-heading"><div><span class="eyebrow">SUPPORT QUEUE</span><h2>Find an order</h2></div><span class="live-count" id="queueCount">— OPEN</span></div><form id="searchForm" class="search-box"><span>⌕</span><input id="orderQuery" placeholder="Phone, name, order, AWB…" autocomplete="off"><button type="submit" aria-label="Search orders">↗</button></form><p class="search-hint">Search by phone, customer, order ID or tracking number.</p><div class="order-list" id="orderList" aria-live="polite"></div><div class="ticket-queue"><div class="eyebrow">OPEN CUSTOMER TICKETS</div><div id="ticketQueue" aria-live="polite"></div></div></aside><section class="case-panel" id="casePanel"><div class="empty-case"><div class="empty-icon">↙</div><span class="eyebrow">YOUR NEXT GOOD REPLY</span><h2>Pick up<br>where they <em>left off.</em></h2><p>Select a customer order to see their history, current status, and a suggested response.</p></div></section></section><section class="buddy-section"><div class="buddy-intro"><span class="eyebrow">ALSO AT THE DESK</span><h2>Ask Brew<br><em>Buddy.</em></h2><p>Quick product and coffee answers, backed by a small, searchable knowledge base.</p><div class="model-note"><span class="status-dot"></span> BM25 RETRIEVAL · GROQ WHEN CONFIGURED</div></div><div class="buddy-chat"><div class="chat-top"><span class="buddy-avatar">b.</span><div><b>Brew Buddy</b><small>Daily Brew coffee helper</small></div><span class="chat-online"><i></i> READY</span></div><div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-bubble assistant-bubble">Hey there. Ask me about brewing, storage, caffeine, or our products. ☕</div></div><form id="buddyForm" class="chat-form"><input id="buddyQuestion" placeholder="Ask about your next cup…" autocomplete="off"><button type="submit" aria-label="Send question">↑</button></form><div class="chat-foot">ANSWERS ARE GROUNDED IN THE DEMO KNOWLEDGE BASE.</div></div></section></main><footer class="footer"><div class="shell footer-bottom"><span>DEMO TOOL · CUSTOMER DATA IS SYNTHETIC</span><a href="/">← BACK TO THE COFFEE</a></div></footer><div id="toast" class="toast" role="status"></div><script src="/support.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF3E8">
+  <meta name="description" content="Daily Brew internal support order desk — search orders, review open tickets, edit suggested replies, and query Brew Buddy.">
+  <title>Order Desk — Daily Brew</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="support-page">
+  <header class="tactile-nav">
+    <a class="tactile-logo" href="/" aria-label="Daily Brew home">
+      <span class="logo-bean-dot" aria-hidden="true"></span>
+      daily<b>brew</b><i>®</i>
+    </a>
+
+    <nav class="tactile-nav-links" aria-label="Support navigation">
+      <a href="/#home">Home</a>
+      <a href="/#shop">Menu</a>
+      <a href="/#offers">Offers</a>
+      <a href="/#story">About</a>
+      <a href="/support.html" aria-current="page">Support</a>
+    </nav>
+
+    <div class="nav-actions">
+      <span class="desk-status" id="storageStatus"><i></i> CHECKING STORAGE…</span>
+    </div>
+  </header>
+
+  <main class="shell desk">
+    <div class="desk-heading">
+      <div>
+        <span class="eyebrow">DAILY BREW · INTERNAL SUPPORT DESK</span>
+        <h1>Order <em>desk.</em></h1>
+        <p>Find a customer by phone, order ID, or AWB, inspect timeline context, and edit a reply before sending.</p>
+      </div>
+      <div class="desk-stat">
+        <span>DATASET</span>
+        <b id="orderCount">—</b>
+        <small>orders loaded</small>
+      </div>
+    </div>
+
+    <section class="desk-workspace" aria-label="Order search and ticket workspace">
+      <aside class="order-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">SUPPORT QUEUE</span>
+            <h2>Find an order</h2>
+          </div>
+          <span class="live-count" id="queueCount">— OPEN</span>
+        </div>
+
+        <form id="searchForm" class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <label class="visually-hidden" for="orderQuery">Search orders</label>
+          <input id="orderQuery" placeholder="Phone, name, order ID, AWB…" autocomplete="off">
+          <button type="submit" aria-label="Search orders">↗</button>
+        </form>
+        <p class="search-hint">Search by phone (+91 supported), customer name, order ID, or tracking AWB.</p>
+
+        <div class="order-list" id="orderList" aria-live="polite"></div>
+
+        <div class="ticket-queue">
+          <div class="eyebrow">OPEN CUSTOMER TICKETS</div>
+          <div id="ticketQueue" aria-live="polite"></div>
+        </div>
+      </aside>
+
+      <section class="case-panel" id="casePanel" aria-live="polite">
+        <div class="empty-case">
+          <div class="empty-icon">↙</div>
+          <span class="eyebrow">YOUR NEXT GOOD REPLY</span>
+          <h2>Pick up where they <em>left off.</em></h2>
+          <p>Select a customer order or open ticket to view order history, flags, and an editable suggested reply.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="buddy-section" aria-labelledby="deskBuddyTitle">
+      <div class="buddy-intro">
+        <span class="eyebrow">ALSO AT THE DESK</span>
+        <h2 id="deskBuddyTitle">Ask Brew<br><em>Buddy.</em></h2>
+        <p>Quick product, brewing, storage, and safety answers grounded in Daily Brew’s knowledge base.</p>
+        <div class="model-note"><span class="status-dot"></span> BM25 RETRIEVAL · GROQ WHEN CONFIGURED</div>
+      </div>
+
+      <div class="buddy-chat">
+        <div class="chat-top">
+          <span class="buddy-avatar" aria-hidden="true">b.</span>
+          <div>
+            <b>Brew Buddy</b>
+            <small>Daily Brew coffee helper</small>
+          </div>
+          <span class="chat-online"><i></i> READY</span>
+        </div>
+
+        <div id="chatMessages" class="chat-messages" aria-live="polite">
+          <div class="chat-bubble assistant-bubble">Hey there. Ask me about brewing, storage, caffeine, or our products. ☕</div>
+        </div>
+
+        <form id="buddyForm" class="chat-form">
+          <label class="visually-hidden" for="buddyQuestion">Ask Brew Buddy a question</label>
+          <input id="buddyQuestion" placeholder="Ask about your next cup…" autocomplete="off" maxlength="500">
+          <button type="submit" aria-label="Send question">↑</button>
+        </form>
+        <div class="chat-foot">ANSWERS ARE GROUNDED IN THE DAILY BREW KNOWLEDGE BASE.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="tactile-footer">
+    <div class="shell footer-bottom">
+      <span>© 2026 DAILY BREW · SYNTHETIC DEMO SUPPORT DATA</span>
+      <a href="/">← BACK TO STOREFRONT</a>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/support.js"></script>
+</body>
+</html>

@@ -105,9 +105,10 @@ async function handleBrewBuddy(request, env) {
   try { body = await request.json(); }
   catch { return json({ error: 'Send valid JSON with a question.' }, 400); }
   try {
-    const result = await answer(body.question || '', {
-      call: args => callGroq({ ...args, apiKey: env.GROQ_API_KEY ?? null })
-    });
+    const result = await answer(
+      body.question || '',
+      env.GROQ_API_KEY ? { call: args => callGroq({ ...args, apiKey: env.GROQ_API_KEY }) } : {}
+    );
     return json(result);
   } catch {
     return json({ error: 'Brew Buddy could not reach its language model. Check the Cloudflare GROQ_API_KEY secret and retry.' }, 502);
