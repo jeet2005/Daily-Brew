@@ -13,12 +13,17 @@ function design() {
   const rand = rng(42);
   const BL = 19;
   const BW = 14;
-  const roast = () => {
+  const roast = (x = CX, layer = 2) => {
     const r = rand();
-    return r < 0.25 ? 'dark' : r < 0.78 ? 'med' : 'light';
+    // Subtle directional studio lighting: warmer caramel left curve, richer dark roast right/inner rim
+    const leftHighlight = x < CX - 20 ? 0.14 : 0;
+    const rightShadow = x > CX + 34 || layer === 1.5 ? 0.14 : 0;
+    const darkCutoff = Math.max(0.12, Math.min(0.42, 0.24 - leftHighlight + rightShadow));
+    const medCutoff = Math.max(darkCutoff + 0.35, Math.min(0.88, 0.78 - leftHighlight * 0.6));
+    return r < darkCutoff ? 'dark' : r < medCutoff ? 'med' : 'light';
   };
   const add = (x, y, a, layer, sc = 1, floatAmp = 0) =>
-    out.push({ dx: x, dy: y, ta: a, layer, roast: roast(), sc, floatAmp, phase: rand() * 6.28 });
+    out.push({ dx: x, dy: y, ta: a, layer, roast: roast(x, layer), sc, floatAmp, phase: rand() * 6.28 });
 
   const along = (fn, t0, t1, gap, layer, perp = 0, sc = 1, jit = 0.28) => {
     let last = null;
@@ -46,14 +51,14 @@ function design() {
 
   // Densely packed organic cup body (fills cleanly up to the rim with zero hollow gaps)
   const pts = [];
-  for (let k = 0; k < 10500; k++) {
+  for (let k = 0; k < 15500; k++) {
     const x = CX - 112 + rand() * 224;
     const y = TOP + 12 + rand() * (BOT - TOP - 14);
-    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 5 || y > BOT - 3) continue;
-    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 10.2)) continue;
+    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 4 || y > BOT - 2) continue;
+    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 8.4)) continue;
     pts.push([x, y]);
   }
-  pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2, 0.94 + rand() * 0.16));
+  pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2, 0.94 + rand() * 0.18));
 
   // Cup contour edge beans
   along(t => [CX - hw(t) + 3, t], TOP + 30, BOT - 4, BL * 0.78, 3, 0, 0.98, 0.35);
@@ -64,14 +69,17 @@ function design() {
   along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], Math.PI, Math.PI * 2, BW * 0.92, 1.5, Math.PI / 2, 0.95, 0.32);
   along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], 0, Math.PI, BW * 0.92, 4, Math.PI / 2, 0.96, 0.32);
 
-  // Resting tabletop beans fanned naturally around the base of the sculptural cup
+  // Lush tabletop bean collar & natural studio scatter around the base of the cup
   const resting = [
-    [48, 316, 0.35, 0.86], [76, 326, 1.4, 0.92], [102, 338, 0.85, 0.88],
-    [130, 344, 2.2, 0.96], [158, 336, 0.5, 0.9], [188, 342, 1.9, 0.88],
-    [216, 338, 0.7, 0.94], [246, 344, 2.4, 0.9], [278, 334, 1.1, 0.95],
-    [308, 328, 2.0, 0.88], [336, 338, 0.6, 0.9], [364, 346, 1.5, 0.84],
-    [252, 366, 0.9, 1.06], [116, 362, 2.7, 0.98], [40, 348, 1.8, 0.82],
-    [34, 296, 2.6, 0.84], [326, 306, 0.4, 0.84]
+    [118, 322, 0.42, 0.88], [138, 326, 1.82, 0.94], [160, 328, 0.95, 0.92], [182, 329, 2.34, 0.9],
+    [206, 328, 0.62, 0.95], [228, 327, 1.58, 0.88], [250, 325, 2.75, 0.94], [272, 322, 1.05, 0.86],
+    [94, 318, 2.1, 0.86], [108, 333, 0.9, 0.92], [148, 338, 2.4, 0.9], [174, 340, 0.45, 0.96],
+    [200, 341, 1.75, 0.88], [224, 340, 0.72, 0.95], [262, 336, 2.25, 0.92], [292, 328, 1.35, 0.9],
+    [48, 316, 0.35, 0.86], [76, 326, 1.4, 0.92], [102, 348, 0.85, 0.88], [130, 352, 2.2, 0.96],
+    [158, 356, 0.5, 0.9], [188, 358, 1.9, 0.88], [216, 354, 0.7, 0.94], [246, 356, 2.4, 0.9],
+    [278, 348, 1.1, 0.95], [308, 338, 2.0, 0.88], [336, 342, 0.6, 0.9], [364, 348, 1.5, 0.84],
+    [258, 372, 0.9, 1.04], [116, 368, 2.7, 0.98], [40, 348, 1.8, 0.82],
+    [34, 296, 2.6, 0.84], [326, 306, 0.4, 0.84], [64, 354, 1.15, 0.88]
   ];
   for (const [rx, ry, ra, rs] of resting) add(rx, ry, ra, 0.4, rs, 0);
 
@@ -120,6 +128,7 @@ export class HomeBeanCup {
     this.OY = 0;
     this.L = 0;
     this.beans = [];
+    this.grounds = [];
     this.scattered = false;
     this.sceneAlpha = 1;
     this.ptr = { x: -1e4, y: -1e4, vx: 0, vy: 0, on: false };
@@ -200,6 +209,7 @@ export class HomeBeanCup {
 
     // Clear the small cup canvas immediately so beans never spill inside a div box and never return
     this.beans = [];
+    this.grounds = [];
     this.sceneAlpha = 0;
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.cv.width, this.cv.height);
@@ -215,10 +225,10 @@ export class HomeBeanCup {
     this.cv.width = this.W * this.DPR;
     this.cv.height = this.H * this.DPR;
 
-    this.S = Math.min(this.W / 386, this.H / 364) * 1.04;
-    this.OX = this.W / 2 - 208 * this.S;
-    this.OY = this.H / 2 - 204 * this.S;
-    this.L = 22 * this.S;
+    this.S = Math.min(this.W / 412, this.H / 404);
+    this.OX = this.W / 2 - 206 * this.S;
+    this.OY = this.H / 2 - 216 * this.S;
+    this.L = 21 * this.S;
 
     if (!this.scattered) {
       for (const b of this.beans) {
@@ -260,10 +270,19 @@ export class HomeBeanCup {
         sprite,
         alpha: 1,
         permScattered: false,
-        free: this.reducedMotion ? 0 : 0.25 + p.layer * 0.12 + Math.random() * 0.6
+        free: this.reducedMotion ? 0 : 0.08 + p.layer * 0.08 + Math.random() * 0.25
       };
     });
     this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? Math.random() - 0.5 : a.dy - b.dy));
+
+    const gr = rng(314);
+    this.grounds = Array.from({ length: 48 }, () => ({
+      dx: 42 + gr() * 320,
+      dy: 304 + gr() * 68,
+      sz: 0.9 + gr() * 1.6,
+      rot: gr() * Math.PI,
+      tone: gr() < 0.5 ? 'rgba(54, 24, 10, 0.34)' : 'rgba(92, 46, 22, 0.26)'
+    }));
 
     if (this.reducedMotion) {
       this.drawFrame();
@@ -281,7 +300,7 @@ export class HomeBeanCup {
       b.vy = 0;
       b.a = Math.random() * 6.28;
       b.w = (Math.random() - 0.5) * 12;
-      b.free = 0.18 + b.layer * 0.12 + Math.random() * 0.58;
+      b.free = 0.08 + b.layer * 0.08 + Math.random() * 0.25;
     }
   }
 
@@ -345,6 +364,41 @@ export class HomeBeanCup {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+
+    if (!this.scattered && this.sceneAlpha > 0.01) {
+      ctx.save();
+      ctx.scale(this.DPR, this.DPR);
+      // Soft studio tabletop shadow beneath the sculpted cup
+      const sx = this.OX + (CX + 14) * this.S;
+      const sy = this.OY + (BOT + 6) * this.S;
+      const grad = ctx.createRadialGradient(sx, sy, 14 * this.S, sx, sy, 132 * this.S);
+      grad.addColorStop(0, 'rgba(52, 24, 10, 0.24)');
+      grad.addColorStop(0.55, 'rgba(84, 42, 20, 0.10)');
+      grad.addColorStop(1, 'rgba(84, 42, 20, 0)');
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(1.18, 0.32);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 128 * this.S, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle roasted coffee crumbs scattered around the base
+      for (const g of this.grounds) {
+        const gx = this.OX + g.dx * this.S;
+        const gy = this.OY + g.dy * this.S;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(g.rot);
+        ctx.fillStyle = g.tone;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, g.sz * this.S, g.sz * 0.65 * this.S, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
 
     const baseScale = this.L / 68;
     for (const b of this.beans) {

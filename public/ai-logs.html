@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Brew — Live AI Logs</title>
+</head>
+<body>
+  <header>
+    <nav aria-label="Navigation">
+      <a href="/">Storefront</a> |
+      <a href="/support">Support Desk</a> |
+      <a href="/api/health">API Health JSON</a> |
+      <a href="/api/ai-logs">Raw Logs JSON</a>
+    </nav>
+    <h1>Daily Brew — Live AI Logs</h1>
+    <p>Real-time request telemetry from <code>POST /api/brew-buddy</code> (phone numbers &amp; emails automatically redacted). Simple HTML view with zero CSS overhead.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="engineHeading">
+      <h2 id="engineHeading">Engine &amp; Storage Status</h2>
+      <p id="statusLine">Checking <code>/api/health</code> and <code>/api/ai-logs</code>…</p>
+    </section>
+
+    <section aria-labelledby="summaryHeading">
+      <h2 id="summaryHeading">Live Telemetry Summary</h2>
+      <div tabindex="0" role="region" aria-label="Telemetry summary table" style="overflow-x:auto; max-width:100%;">
+        <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+          <tr>
+            <th>Logged Calls</th>
+            <th>Groq LLM Calls</th>
+            <th>Skip-LLM / Canned</th>
+            <th>Errors / 429</th>
+            <th>Avg Latency</th>
+            <th>Avg Input Tokens</th>
+            <th>Avg Output Tokens</th>
+            <th>Est. Cost Total (INR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="mTotal">0</td>
+            <td id="mLlm">0</td>
+            <td id="mSkip">0</td>
+            <td id="mErr">0</td>
+            <td id="mLat">0 ms</td>
+            <td id="mIn">0</td>
+            <td id="mOut">0</td>
+            <td id="mCost">₹0.000000</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="testHeading">
+      <h2 id="testHeading">Send Live Test Prompt</h2>
+      <form id="testForm">
+        <label for="promptInput">Ask Brew Buddy:</label>
+        <input id="promptInput" name="question" type="text" size="42" style="max-width:100%;" placeholder="e.g. How do I make cold brew at home?" required>
+        <button type="submit" id="sendBtn">Send Request</button>
+      </form>
+      <p>
+        Quick tests:
+        <button type="button" data-sample="How do I make cold brew at home?">Recipe (RAG LLM)</button>
+        <button type="button" data-sample="Cold brew kitne din chalega?">Hinglish Storage</button>
+        <button type="button" data-sample="Where is my order DB10231?">Order Status (Skip LLM)</button>
+        <button type="button" data-sample="Is it okay to drink coffee during pregnancy?">Health (kb-003 Safety)</button>
+        <button type="button" data-sample="Hello">Greeting (Skip LLM)</button>
+      </p>
+      <p id="testStatus" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="streamHeading">
+      <h2 id="streamHeading">Live Request Stream</h2>
+      <p>
+        <label for="routeFilter">Filter:</label>
+        <select id="routeFilter">
+          <option value="">All requests</option>
+          <option value="llm">LLM calls only</option>
+          <option value="skip">Skip-LLM / zero tokens</option>
+          <option value="error">Errors / rate limits</option>
+        </select>
+        <button type="button" id="refreshBtn">Refresh Now</button>
+        <label><input type="checkbox" id="autoRefresh" checked> Auto-refresh every 3s</label>
+      </p>
+
+      <div tabindex="0" role="region" aria-label="Live AI request logs table" style="overflow-x:auto; max-width:100%;">
+      <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Status</th>
+            <th>Runtime</th>
+            <th>Route</th>
+            <th>Language</th>
+            <th>Model</th>
+            <th>KB IDs</th>
+            <th>Tokens (in / cached / out)</th>
+            <th>Latency</th>
+            <th>Est. Cost (INR)</th>
+            <th>Question</th>
+            <th>Answer Preview</th>
+          </tr>
+        </thead>
+        <tbody id="logsBody">
+          <tr>
+            <td colspan="13">Loading live AI logs…</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <details>
+        <summary>Inspect raw <code>/api/ai-logs</code> JSON response</summary>
+        <pre id="rawJson" style="white-space:pre-wrap; word-break:break-word;">{}</pre>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p><small>Daily Brew Live Telemetry · Logs capped at most recent 100 entries across Node memory / MongoDB (<code>ai_logs</code>) / Cloudflare Durable Object.</small></p>
+  </footer>
+
+  <script>
+    const statusLine = document.getElementById('statusLine');
+    const logsBody = document.getElementById('logsBody');
+    const rawJson = document.getElementById('rawJson');
+    const routeFilter = document.getElementById('routeFilter');
+    const autoRefresh = document.getElementById('autoRefresh');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const testForm = document.getElementById('testForm');
+    const promptInput = document.getElementById('promptInput');
+    const testStatus = document.getElementById('testStatus');
+
+    function cell(text) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    }
+
+    function renderSummary(summary) {
+      const s = summary || {};
+      document.getElementById('mTotal').textContent = String(s.total_requests ?? 0);
+      document.getElementById('mLlm').textContent = String(s.llm_calls ?? 0);
+      document.getElementById('mSkip').textContent = String(s.skip_llm_calls ?? 0);
+      document.getElementById('mErr').textContent = String(s.error_calls ?? 0);
+      document.getElementById('mLat').textContent = `${s.avg_latency_ms ?? 0} ms`;
+      document.getElementById('mIn').textContent = String(s.avg_input_tokens ?? 0);
+      document.getElementById('mOut').textContent = String(s.avg_output_tokens ?? 0);
+      document.getElementById('mCost').textContent = `₹${Number(s.total_cost_inr || 0).toFixed(6)}`;
+    }
+
+    function renderRows(logs) {
+      logsBody.textContent = '';
+      if (!Array.isArray(logs) || !logs.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 13;
+        td.textContent = 'No live Brew Buddy requests recorded yet. Send a prompt above or chat via Brew Buddy on the storefront.';
+        tr.appendChild(td);
+        logsBody.appendChild(tr);
+        return;
+      }
+
+      logs.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        const ts = entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() + ' (' + entry.timestamp + ')' : '-';
+        const kbList = Array.isArray(entry.sources) && entry.sources.length ? entry.sources.join(', ') : '-';
+        const tokens = `${entry.input_tokens || 0} / ${entry.cached_input_tokens || 0} / ${entry.output_tokens || 0}`;
+        tr.appendChild(cell(String(idx + 1)));
+        tr.appendChild(cell(ts));
+        tr.appendChild(cell(String(entry.status || 200)));
+        tr.appendChild(cell(entry.runtime || '-'));
+        tr.appendChild(cell(entry.route || '-'));
+        tr.appendChild(cell(entry.language || '-'));
+        tr.appendChild(cell(entry.model || '-'));
+        tr.appendChild(cell(kbList));
+        tr.appendChild(cell(tokens));
+        tr.appendChild(cell(`${entry.latency_ms ?? 0} ms`));
+        tr.appendChild(cell(`₹${Number(entry.est_cost_inr || 0).toFixed(6)}`));
+        tr.appendChild(cell(entry.question || '-'));
+        tr.appendChild(cell(entry.answer_preview || '-'));
+        logsBody.appendChild(tr);
+      });
+    }
+
+    async function loadLogs() {
+      try {
+        const route = routeFilter.value;
+        const url = route ? `/api/ai-logs?route=${encodeURIComponent(route)}&limit=50` : '/api/ai-logs?limit=50';
+        const [healthRes, logsRes] = await Promise.all([
+          fetch('/api/health', { cache: 'no-store' }),
+          fetch(url, { cache: 'no-store' })
+        ]);
+        const health = healthRes.ok ? await healthRes.json() : null;
+        const data = await logsRes.json();
+
+        const aiPart = health ? `AI: ${health.ai} (${health.ai_model}) · DB: ${health.storage}` : 'Health unavailable';
+        statusLine.textContent = `${aiPart} · Log Store: ${data.store || '-'} (${data.runtime || '-'}) · Last updated: ${new Date().toLocaleTimeString()}`;
+
+        renderSummary(data.summary);
+        renderRows(data.logs);
+        rawJson.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusLine.textContent = `Could not load live logs: ${err.message}`;
+      }
+    }
+
+    testForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = promptInput.value.trim();
+      if (!q) return;
+      testStatus.textContent = 'Sending to /api/brew-buddy…';
+      try {
+        const res = await fetch('/api/brew-buddy', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        const body = await res.json();
+        if (!res.ok) {
+          testStatus.textContent = `HTTP ${res.status}: ${body.error || 'Error'}`;
+        } else {
+          testStatus.textContent = `Route: ${body.route} · Tokens: ${body.input_tokens || 0} in / ${body.output_tokens || 0} out · Reply: ${body.answer}`;
+        }
+        await loadLogs();
+      } catch (err) {
+        testStatus.textContent = `Request failed: ${err.message}`;
+      }
+    });
+
+    document.querySelectorAll('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.getAttribute('data-sample') || '';
+        testForm.requestSubmit();
+      });
+    });
+
+    routeFilter.addEventListener('change', loadLogs);
+    refreshBtn.addEventListener('click', loadLogs);
+
+    setInterval(() => {
+      if (autoRefresh.checked && !document.hidden) loadLogs();
+    }, 3000);
+
+    loadLogs();
+  </script>
+</body>
+</html>

@@ -280,5 +280,52 @@ test('Brew Buddy handles greetings warmly, /support route resolves, and /api/hea
     assert.equal(supRes.status, 200);
     const homeHtml = await homeRes.text();
     assert.doesNotMatch(homeHtml, /\/support\.html/);
+
+    // Check /ai-logs HTML and live Brew Buddy telemetry capture with phone redaction
+    const buddyRes = await fetch(`${baseUrl}/api/brew-buddy`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ question: 'Where is my order for phone 9876500011?' })
+    });
+    assert.equal(buddyRes.status, 200);
+    const [logsHtmlRes, logsApiRes] = await Promise.all([
+      fetch(`${baseUrl}/ai-logs`),
+      fetch(`${baseUrl}/api/ai-logs?limit=10`)
+    ]);
+    assert.equal(logsHtmlRes.status, 200);
+    const logsHtml = await logsHtmlRes.text();
+    assert.match(logsHtml, /Daily Brew — Live AI Logs/);
+    assert.equal(logsApiRes.status, 200);
+    const logsPayload = await logsApiRes.json();
+    assert.ok(logsPayload.logs.length >= 1);
+    assert.equal(logsPayload.logs[0].route, 'order-skip-llm');
+    assert.match(logsPayload.logs[0].question, /\[REDACTED_PHONE\]/);
+    assert.doesNotMatch(logsPayload.logs[0].question, /9876500011/);
   });
+
+  // Also verify Worker + DO ai-logs retrieval after Worker requests
+  const { default: worker } = await import('../src/worker.js');
+  const { BrewBuddyRateLimiterDO } = require('../src/do-rate-limiter');
+  const mem = new Map();
+  const stubDo = new BrewBuddyRateLimiterDO({
+    storage: { get: async k => mem.get(k), put: async (k, v) => mem.set(k, v) },
+    blockConcurrencyWhile: async fn => fn()
+  }, {});
+  const env = {
+    BREW_BUDDY_LIMITER: {
+      idFromName: name => name,
+      get: () => ({ fetch: (req, init) => stubDo.fetch(req instanceof Request ? req : new Request(req, init)) })
+    }
+  };
+  await worker.fetch(new Request('https://dailybrew.example/api/brew-buddy', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.55' },
+    body: JSON.stringify({ question: 'Hello!' })
+  }), env);
+  const workerLogsRes = await worker.fetch(new Request('https://dailybrew.example/api/ai-logs'), env);
+  assert.equal(workerLogsRes.status, 200);
+  const workerLogs = await workerLogsRes.json();
+  assert.equal(workerLogs.logs.length, 1);
+  assert.equal(workerLogs.logs[0].route, 'greeting-skip-llm');
+  assert.equal(workerLogs.store, 'Cloudflare Durable Object');
 });

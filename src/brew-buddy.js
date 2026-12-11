@@ -104,7 +104,7 @@ async function answer(question, options = {}) {
     ? { answer: composeLocalAnswer(q, hits), input_tokens: 0, output_tokens: 0, model: 'local-fallback' }
     : await provider({ model: modelId, messages: [{ role: 'system', content: `${SAFETY} ${FRIENDLY_RAG}` }, { role: 'user', content: user }] });
   let response=forcedHealth?safetyReply(q):result.answer;
-  return { answer: response, sources: hits.map(x => x.id), source_topics: [...new Set(hits.map(x => x.topic))], input_tokens: result.input_tokens, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || modelId };
+  return { answer: response, sources: hits.map(x => x.id), source_topics: [...new Set(hits.map(x => x.topic))], input_tokens: result.input_tokens, cached_input_tokens: result.cached_input_tokens || 0, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || modelId };
 }
 function loadAll() { return kb.map(e => `${e.id} (${e.topic}): ${e.text}`).join('\n'); }
 const BASELINE_SYSTEM_PROMPT = `${SAFETY} ${BASELINE_GROUNDING}\nUse the complete Daily Brew knowledge base supplied in every request.`;

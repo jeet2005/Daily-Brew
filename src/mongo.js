@@ -25,7 +25,8 @@ async function connectMongo() {
       db.collection('orders').createIndex({ created_at: -1, order_id: -1 }),
       db.collection('tickets').createIndex({ ticket_id: 1 }, { unique: true }),
       db.collection('tickets').createIndex({ customer_phone: 1, status: 1, created_at: -1 }),
-      db.collection('tickets').createIndex({ status: 1, created_at: -1, ticket_id: -1 })
+      db.collection('tickets').createIndex({ status: 1, created_at: -1, ticket_id: -1 }),
+      db.collection('ai_logs').createIndex({ timestamp: -1 })
     ]);
     state = 'MongoDB';
     lastError = '';
@@ -187,6 +188,25 @@ async function seedMongo() {
   return { orders: seedOrders.length, tickets: seedTickets.length, inserted_orders: ordersAdded, inserted_tickets: ticketsAdded };
 }
 
+async function recordMongoAiLog(entry) {
+  if (!db) return null;
+  await db.collection('ai_logs').insertOne({ ...entry });
+  return entry;
+}
+
+async function listMongoAiLogs({ route = '', limit = 50 } = {}) {
+  if (!db) return [];
+  const cleanLimit = Math.max(1, Math.min(Number(limit) || 50, 100));
+  const filter = {};
+  if (route === 'llm') filter.$or = [{ input_tokens: { $gt: 0 } }, { output_tokens: { $gt: 0 } }];
+  else if (route === 'skip') {
+    filter.input_tokens = 0;
+    filter.status = 200;
+  } else if (route === 'error') filter.status = { $gte: 400 };
+  else if (route) filter.route = route;
+  return db.collection('ai_logs').find(filter, { projection: { _id: 0 } }).sort({ timestamp: -1 }).limit(cleanLimit).toArray();
+}
+
 async function closeMongo() {
   if (client) await client.close().catch(() => {});
   client = null;
@@ -205,6 +225,8 @@ module.exports = {
   getMongoQueue,
   createMongoOrder,
   updateMongoTicketStatus,
+  recordMongoAiLog,
+  listMongoAiLogs,
   seedMongo,
   closeMongo,
   collections

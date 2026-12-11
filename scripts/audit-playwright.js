@@ -241,6 +241,15 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   srResults.push(await runScreenReaderAudit(page, `${browserName}/${viewport.name} support-desk`));
   axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} support-desk`));
 
+  // 3. Live AI Logs (/ai-logs): Plain semantic HTML telemetry + inline prompt test
+  await page.goto(`${baseUrl}/ai-logs`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#logsBody tr', { timeout: 10_000 });
+  await page.fill('#promptInput', 'Hello!');
+  await page.click('#sendBtn');
+  await page.waitForFunction(() => document.querySelector('#testStatus')?.textContent?.includes('greeting-skip-llm'), null, { timeout: 10_000 });
+  axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} ai-logs`));
+  srResults.push(await runScreenReaderAudit(page, `${browserName}/${viewport.name} ai-logs`));
+
   await context.close();
   return { browserName, viewport: viewport.name, pageErrors, server5xx, axeResults, srResults };
 }

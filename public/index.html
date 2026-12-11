@@ -64,6 +64,7 @@
         <a href="#offers" data-drawer-link>03 / Live Offers</a>
         <a href="#story" data-drawer-link>04 / Our Story</a>
         <a href="#buddyPopup" data-open-buddy data-drawer-link>05 / Brew Buddy AI</a>
+        <a href="/ai-logs" data-drawer-link>06 / Live AI Logs</a>
       </nav>
       <button type="button" class="tactile-btn tactile-btn--espresso" id="mobileCartBtn">OPEN COFFEE CUP CART <span>↗</span></button>
     </div>
@@ -74,16 +75,24 @@
     <section class="home-hero" id="home" aria-labelledby="homeTitle">
       <div class="hero-studio-backdrop" aria-hidden="true">
         <svg class="hero-ribbon-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-          <path d="M 1020 -40 C 980 210, 1280 280, 1490 210 L 1490 -40 Z" fill="#DFCEB8" opacity="0.34"/>
-          <path d="M -60 640 C 120 560, 290 730, 210 920 L -60 920 Z" fill="#DFCEB8" opacity="0.28"/>
-          <path d="M -40 410 Q 120 350, 95 450 T 145 530" fill="none" stroke="#DCC9B1" stroke-width="34" stroke-linecap="round" opacity="0.36"/>
-          <path d="M 920 880 C 1080 760, 1270 670, 1460 560" fill="none" stroke="#DECBB3" stroke-width="58" stroke-linecap="round" opacity="0.3"/>
+          <path d="M 960 -40 C 940 220, 1260 290, 1490 215 L 1490 -40 Z" fill="#DFCEB8" opacity="0.46"/>
+          <path d="M 960 -40 C 940 220, 1260 290, 1490 215" fill="none" stroke="#CBB292" stroke-width="1.5" opacity="0.55"/>
+          <path d="M -60 610 C 130 530, 310 715, 225 920 L -60 920 Z" fill="#DFCEB8" opacity="0.42"/>
+          <path d="M -60 610 C 130 530, 310 715, 225 920" fill="none" stroke="#CBB292" stroke-width="1.5" opacity="0.48"/>
+          <path d="M -40 400 Q 130 335, 105 445 T 165 540" fill="none" stroke="#D9C3A8" stroke-width="38" stroke-linecap="round" opacity="0.48"/>
+          <path d="M 880 885 C 1060 755, 1260 660, 1470 545" fill="none" stroke="#DAC5AA" stroke-width="64" stroke-linecap="round" opacity="0.4"/>
+          <circle cx="1090" cy="430" r="245" fill="none" stroke="rgba(166, 82, 38, 0.08)" stroke-width="1" stroke-dasharray="5 8"/>
         </svg>
         <div class="hero-roast-watermark">SMALL BATCH · 12H COLD STEEP · ARABICA ROASTERY</div>
         <div class="hero-depth-beans" id="heroDepthBeans"></div>
       </div>
       <div class="section-shell home-hero-grid">
         <div class="home-cup-stage" id="homeCupStage" role="region" aria-label="Interactive coffee bean cup — click to scatter beans and reveal discount code">
+          <div class="hero-craft-seal" aria-hidden="true">
+            <span class="seal-tag">FRESH ROAST</span>
+            <b>12H</b>
+            <span class="seal-sub">COLD STEEP</span>
+          </div>
           <!-- Handwritten Discount SVG sitting cleanly behind the bean cup -->
           <div class="handwritten-discount" id="handwrittenDiscount" hidden>
             <svg viewBox="0 0 420 260" class="handwritten-svg" aria-label="Handwritten discount code">
@@ -105,6 +114,11 @@
           </div>
           <h1 id="homeTitle">A GOOD DAY<br>STARTS<br><em>SOMEWHERE.</em></h1>
           <p>A little coffee. A little chaos. A lot of happiness.</p>
+          <div class="hero-note-pills" aria-label="Flavor profile notes">
+            <span>DARK COCOA</span>
+            <span>TOASTED HAZELNUT</span>
+            <span>LOW ACIDITY</span>
+          </div>
           <div class="cup-reveal-actions">
             <a class="hero-pill-primary" href="#shop" data-nav-scatter>
               EXPLORE THE MENU <span aria-hidden="true">→</span>
@@ -244,6 +258,7 @@
         <a href="#offers" data-nav-scatter>Offers</a>
         <a href="#buddyPopup" data-open-buddy>Brew Buddy</a>
         <a href="#story" data-nav-scatter>Story</a>
+        <a href="/ai-logs">AI Logs</a>
       </nav>
     </div>
     <div class="section-shell footer-bottom">

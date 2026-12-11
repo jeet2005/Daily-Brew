@@ -163,7 +163,13 @@ body.tactile-body.intro-active {
 .tactile-nav-links {
   display: flex;
   align-items: center;
-  gap: clamp(22px, 3vw, 42px);
+  gap: clamp(18px, 2.5vw, 34px);
+  padding: 6px 22px;
+  border-radius: 999px;
+  background: rgba(251, 247, 240, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(67, 33, 17, 0.11);
+  box-shadow: 0 6px 18px rgba(59, 29, 14, 0.05);
 }
 .tactile-nav-links a {
   font: 500 11.5px var(--display);
@@ -336,16 +342,16 @@ body.tactile-body.intro-active {
 /* PART 2: DISTINCT HOME HERO SECTION (Studio Linen Parchment Backdrop + Depth Bokeh Beans) */
 .home-hero {
   position: relative;
-  min-height: 100svh;
+  min-height: calc(100svh - 54px);
   display: flex;
   align-items: center;
-  padding: 96px 0 130px;
+  padding: 78px 0 58px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 56% 52% at 28% 58%, rgba(255, 249, 239, 0.92) 0%, rgba(244, 232, 214, 0.52) 56%, transparent 82%),
-    radial-gradient(ellipse 68% 60% at 82% 24%, rgba(214, 206, 195, 0.58) 0%, transparent 72%),
-    radial-gradient(ellipse 85% 42% at 50% 96%, rgba(226, 209, 186, 0.72) 0%, transparent 72%),
-    linear-gradient(158deg, #EFEAE2 0%, #EDE2D2 48%, #E6D8C5 100%);
+    radial-gradient(ellipse 58% 54% at 27% 56%, rgba(255, 249, 239, 0.94) 0%, rgba(244, 232, 214, 0.56) 56%, transparent 82%),
+    radial-gradient(ellipse 68% 60% at 84% 22%, rgba(212, 200, 184, 0.62) 0%, transparent 72%),
+    radial-gradient(ellipse 85% 44% at 50% 96%, rgba(222, 202, 176, 0.78) 0%, transparent 72%),
+    linear-gradient(158deg, #EFEAE2 0%, #ECE0CE 48%, #E4D4BE 100%);
 }
 .hero-studio-backdrop {
   position: absolute;
@@ -413,8 +419,46 @@ body.tactile-body.intro-active {
 .home-cup-stage {
   position: relative;
   width: 100%;
-  height: min(560px, 72vh);
-  min-height: 400px;
+  height: min(600px, 74vh);
+  min-height: 410px;
+}
+.hero-craft-seal {
+  position: absolute;
+  left: 16px;
+  top: 22px;
+  z-index: 4;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: rgba(251, 247, 240, 0.88);
+  border: 1.5px dashed rgba(166, 82, 38, 0.42);
+  box-shadow: 0 10px 24px rgba(67, 33, 17, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.home-cup-stage.is-revealed .hero-craft-seal {
+  opacity: 0;
+  transform: rotate(-8deg) scale(0.84);
+}
+.hero-craft-seal .seal-tag {
+  font: 600 7.5px var(--mono);
+  letter-spacing: 0.14em;
+  color: #6B361B;
+}
+.hero-craft-seal b {
+  font: 700 20px / 1.05 var(--serif);
+  color: #432111;
+}
+.hero-craft-seal .seal-sub {
+  font: 600 7.5px var(--mono);
+  letter-spacing: 0.1em;
+  color: #8A4520;
 }
 .home-cup-stage::before {
   content: '';
@@ -526,26 +570,44 @@ body.tactile-body.intro-active {
   font: 400 18px / 1.5 var(--display);
   color: rgba(67, 33, 17, 0.84);
 }
+.hero-note-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.hero-note-pills span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(251, 247, 240, 0.82);
+  border: 1px solid rgba(67, 33, 17, 0.13);
+  font: 600 10px var(--mono);
+  letter-spacing: 0.09em;
+  color: #4E2612;
+}
 .cup-reveal-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 22px;
 }
 .hero-tasting-strip {
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 1px dashed rgba(67, 33, 17, 0.24);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px 32px;
-  max-width: 480px;
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 490px;
 }
 .hero-tasting-strip > div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(251, 247, 240, 0.78);
+  border: 1px solid rgba(67, 33, 17, 0.11);
+  box-shadow: 0 6px 16px rgba(67, 33, 17, 0.05);
 }
 .hero-tasting-strip b {
   font: 700 24px / 1 var(--serif);
@@ -659,7 +721,7 @@ button.tactile-text-link {
 .floating-buddy-widget {
   position: fixed;
   right: 26px;
-  bottom: 24px;
+  bottom: 68px;
   z-index: 65;
   border: 0;
   background: transparent;
@@ -1765,7 +1827,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 
 @media (max-width: 900px) {
   .home-hero {
-    padding: 24px 0 130px;
+    padding: 84px 0 68px;
   }
   .home-hero-grid {
     grid-template-columns: 1fr;
@@ -1773,7 +1835,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
   }
   .home-hero-copy p { margin-inline: auto; }
   .cup-reveal-actions { justify-content: center; }
-  .hero-tasting-strip { justify-content: center; margin-inline: auto; }
+  .hero-note-pills { justify-content: center; }
+  .hero-tasting-strip { grid-template-columns: repeat(3, auto); justify-content: center; margin-inline: auto; }
   .home-cup-stage { height: 340px; min-height: 310px; }
   .buddy-layout, .story-grid {
     grid-template-columns: 1fr;
@@ -1786,6 +1849,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
   .tactile-nav-links { display: none; }
   .tactile-menu-toggle { display: inline-flex; }
   .hero-depth-beans, .hero-mood-stamp { display: none; }
+  .hero-craft-seal { width: 68px; height: 68px; left: 8px; top: 8px; }
+  .hero-tasting-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .hero-tasting-strip > div { padding: 10px 8px; }
   .floating-buddy-widget { right: 14px; bottom: 14px; }
   .floating-buddy-bubble { display: none; }
   .kicker-row { justify-content: center; }

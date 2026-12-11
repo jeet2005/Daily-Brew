@@ -8,6 +8,7 @@ A three-part coffee-commerce demo: **Brew Buddy** (BM25 + Groq customer assistan
 
 - **Storefront:** [Daily Brew — Coffee, Playfully Recomposed](https://daily-brew.savaliyajeet19.workers.dev/)
 - **Internal Order Desk:** [Order Desk — Daily Brew](https://daily-brew.savaliyajeet19.workers.dev/support) *(linked here rather than from the public storefront)*
+- **Live AI Logs:** [Live AI Logs — Daily Brew](https://daily-brew.savaliyajeet19.workers.dev/ai-logs) *(plain semantic HTML stream of live `/api/brew-buddy` calls)*
 
 > **Demo credentials only (not full production auth):** For evaluating the protected `/support` console in demo/preview mode, sign in with `support` / `brew-desk-demo` (Support role), `admin` / `brew-admin-demo` (Admin role), or `customer` / `brew-sip-demo` (Customer role — demonstrates `403 Forbidden` on `/api/tickets`). These fallback demo accounts are intended **only for demo evaluation** and are disabled when `DISABLE_DEMO_AUTH=true` or `NODE_ENV=production`; for real production use, configure `AUTH_SECRET`, strong `SUPPORT_PASSWORD` / `ADMIN_PASSWORD`, and Cloudflare Worker secrets (`wrangler secret put GROQ_API_KEY`, `wrangler secret put MONGODB_URI`, `wrangler secret put AUTH_SECRET`). Note: without `GROQ_API_KEY` configured as a Worker runtime secret, `/api/brew-buddy` serves `Local KB fallback`.
 

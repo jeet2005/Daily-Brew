@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb';
 import orderLogic from './order-logic.js';
 import brewBuddyModule from './brew-buddy.js';
+import aiLogsModule from './ai-logs.js';
 import groq from './groq.js';
 import rateLimit from './rate-limit.js';
 import authModule from './auth.js';
@@ -9,7 +10,8 @@ import paginationModule from './pagination.js';
 import doRateLimiterModule from './do-rate-limiter.js';
 
 const { classifyLookup, normalizePhone, flags, suggest } = orderLogic;
-const { answer } = brewBuddyModule;
+const { answer, detectLanguage } = brewBuddyModule;
+const { buildAiLogEntry, pushMemoryLog, listMemoryLogs, summarizeAiLogs } = aiLogsModule;
 const { callGroq } = groq;
 const { createRateLimiter } = rateLimit;
 const {
@@ -338,6 +340,63 @@ async function checkGlobalBuddyRateLimit(clientIp, env) {
   return { ...fallbackBuddyRate(clientIp), scope: 'isolate-fallback' };
 }
 
+async function persistWorkerAiLog(entry, env) {
+  pushMemoryLog(entry);
+  if (env.BREW_BUDDY_LIMITER && typeof env.BREW_BUDDY_LIMITER.idFromName === 'function') {
+    try {
+      const id = env.BREW_BUDDY_LIMITER.idFromName('global:ai-logs');
+      const stub = env.BREW_BUDDY_LIMITER.get(id);
+      await stub.fetch(new Request('https://ai-logs/log', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(entry)
+      }));
+    } catch {}
+  }
+  if (env.MONGODB_URI) {
+    try {
+      await withMongo(env, db => db.collection('ai_logs').insertOne({ ...entry }));
+    } catch {}
+  }
+}
+
+async function handleGetAiLogs(url, env) {
+  const route = url.searchParams.get('route') || '';
+  const limit = Number(url.searchParams.get('limit')) || 50;
+  if (env.BREW_BUDDY_LIMITER && typeof env.BREW_BUDDY_LIMITER.idFromName === 'function') {
+    try {
+      const id = env.BREW_BUDDY_LIMITER.idFromName('global:ai-logs');
+      const stub = env.BREW_BUDDY_LIMITER.get(id);
+      const q = new URLSearchParams();
+      if (route) q.set('route', route);
+      q.set('limit', String(limit));
+      const res = await stub.fetch(new Request(`https://ai-logs/logs?${q.toString()}`, { method: 'GET' }));
+      const data = await res.json();
+      const logs = Array.isArray(data.logs) ? data.logs : [];
+      if (logs.length || !env.MONGODB_URI) {
+        return json({ logs, summary: summarizeAiLogs(logs), store: 'Cloudflare Durable Object', runtime: 'cloudflare-worker' });
+      }
+    } catch {}
+  }
+  if (env.MONGODB_URI) {
+    try {
+      const filter = {};
+      if (route === 'llm') filter.$or = [{ input_tokens: { $gt: 0 } }, { output_tokens: { $gt: 0 } }];
+      else if (route === 'skip') {
+        filter.input_tokens = 0;
+        filter.status = 200;
+      } else if (route === 'error') filter.status = { $gte: 400 };
+      else if (route) filter.route = route;
+      const logs = await withMongo(env, db =>
+        db.collection('ai_logs').find(filter, { projection: { _id: 0 } }).sort({ timestamp: -1 }).limit(Math.max(1, Math.min(limit, 100))).toArray()
+      );
+      return json({ logs, summary: summarizeAiLogs(logs), store: 'MongoDB (ai_logs)', runtime: 'cloudflare-worker' });
+    } catch {}
+  }
+  const logs = listMemoryLogs({ route, limit });
+  return json({ logs, summary: summarizeAiLogs(logs), store: 'Worker isolate memory', runtime: 'cloudflare-worker' });
+}
+
 async function handleBrewBuddy(request, env) {
   const clientIp = String(request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'worker-client')
     .split(',')[0]
@@ -348,6 +407,8 @@ async function handleBrewBuddy(request, env) {
     'x-ratelimit-remaining': String(limit.remaining ?? 0)
   };
   if (!limit.allowed) {
+    const entry = buildAiLogEntry({ question: '[rate-limited]', status: 429, runtime: 'cloudflare-worker', error: `Rate limit exceeded (${limit.retryAfterSeconds}s)` });
+    await persistWorkerAiLog(entry, env);
     return new Response(
       JSON.stringify({ error: `Too many Brew Buddy requests. Retry in ${limit.retryAfterSeconds}s.` }),
       { status: 429, headers: { ...JSON_HEADERS, ...rateHeaders, 'retry-after': String(limit.retryAfterSeconds) } }
@@ -365,8 +426,12 @@ async function handleBrewBuddy(request, env) {
       body.question || '',
       env.GROQ_API_KEY ? { call: args => callGroq({ ...args, apiKey: env.GROQ_API_KEY }) } : {}
     );
+    const entry = buildAiLogEntry({ question: body.question || '', result, status: 200, runtime: 'cloudflare-worker', detectLanguage });
+    await persistWorkerAiLog(entry, env);
     return json(result, 200, rateHeaders);
-  } catch {
+  } catch (err) {
+    const entry = buildAiLogEntry({ question: body.question || '', status: 502, runtime: 'cloudflare-worker', detectLanguage, error: err?.message || 'Groq upstream error' });
+    await persistWorkerAiLog(entry, env);
     return json({ error: 'Brew Buddy could not reach its language model. Check the Cloudflare GROQ_API_KEY secret and retry.' }, 502, rateHeaders);
   }
 }
@@ -375,6 +440,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/api/health') return health(env);
+    if (request.method === 'GET' && url.pathname === '/api/ai-logs') return handleGetAiLogs(url, env);
     if (request.method === 'GET' && url.pathname === '/api/auth/me') return handleAuthMe(request, env);
     if (request.method === 'POST' && url.pathname === '/api/auth/login') return handleLogin(request, env);
     if (request.method === 'POST' && url.pathname === '/api/auth/logout') return handleLogout(request);

@@ -37,8 +37,56 @@ class BrewBuddyRateLimiterDO {
     return run();
   }
 
+  async appendAiLog(entry) {
+    const run = async () => {
+      const list = (await this.storage.get('ai_logs_v1')) || [];
+      list.unshift(entry);
+      if (list.length > 100) list.length = 100;
+      await this.storage.put('ai_logs_v1', list);
+      return entry;
+    };
+    if (typeof this.ctx?.blockConcurrencyWhile === 'function') {
+      return this.ctx.blockConcurrencyWhile(run);
+    }
+    return run();
+  }
+
+  async getAiLogs({ route = '', limit = 50 } = {}) {
+    const list = (await this.storage.get('ai_logs_v1')) || [];
+    const cleanLimit = Math.max(1, Math.min(Number(limit) || 50, 100));
+    const filtered = route
+      ? list.filter(item => {
+          if (route === 'llm') return (item.input_tokens || 0) > 0 || (item.output_tokens || 0) > 0;
+          if (route === 'skip') return (item.input_tokens || 0) === 0 && (item.status || 200) === 200;
+          if (route === 'error') return (item.status || 200) >= 400;
+          return item.route === route;
+        })
+      : list;
+    return filtered.slice(0, cleanLimit);
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/log') {
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {}
+      const entry = await this.appendAiLog(body);
+      return new Response(JSON.stringify({ ok: true, entry }), {
+        status: 201,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      });
+    }
+    if (request.method === 'GET' && url.pathname === '/logs') {
+      const route = url.searchParams.get('route') || '';
+      const limit = Number(url.searchParams.get('limit')) || 50;
+      const logs = await this.getAiLogs({ route, limit });
+      return new Response(JSON.stringify({ logs }), {
+        status: 200,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      });
+    }
     if (request.method !== 'POST' || url.pathname !== '/check') {
       return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
         status: 405,

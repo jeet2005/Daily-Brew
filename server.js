@@ -3,7 +3,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
-const { answer } = require('./src/brew-buddy');
+const { answer, detectLanguage } = require('./src/brew-buddy');
+const { buildAiLogEntry, pushMemoryLog, listMemoryLogs, summarizeAiLogs } = require('./src/ai-logs');
 const { createRateLimiter } = require('./src/rate-limit');
 const {
   searchOrders,
@@ -24,6 +25,8 @@ const {
   getMongoQueue,
   createMongoOrder,
   updateMongoTicketStatus,
+  recordMongoAiLog,
+  listMongoAiLogs,
   closeMongo
 } = require('./src/mongo');
 const {
@@ -257,6 +260,28 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
       }
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/ai-logs') {
+      const route = url.searchParams.get('route') || '';
+      const limit = Number(url.searchParams.get('limit')) || 50;
+      try {
+        const logs = mongo ? await listMongoAiLogs({ route, limit }) : listMemoryLogs({ route, limit });
+        return send(res, 200, {
+          logs,
+          summary: summarizeAiLogs(logs),
+          store: mongo ? 'MongoDB (ai_logs)' : 'Node memory ring buffer',
+          runtime: 'node-server'
+        });
+      } catch {
+        const logs = listMemoryLogs({ route, limit });
+        return send(res, 200, {
+          logs,
+          summary: summarizeAiLogs(logs),
+          store: 'Node memory ring buffer',
+          runtime: 'node-server'
+        });
+      }
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/brew-buddy') {
       const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local').split(',')[0].trim();
       const limit = checkBuddyRate(clientIp);
@@ -265,6 +290,9 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
         'x-ratelimit-remaining': String(limit.remaining ?? 0)
       };
       if (!limit.allowed) {
+        const entry = buildAiLogEntry({ question: '[rate-limited]', status: 429, runtime: 'node-server', error: `Rate limit exceeded (${limit.retryAfterSeconds}s)` });
+        pushMemoryLog(entry);
+        if (mongo) recordMongoAiLog(entry).catch(() => {});
         return send(
           res,
           429,
@@ -280,9 +308,16 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
         return send(res, 400, { error: 'Send valid JSON with a question.' }, 'application/json; charset=utf-8', rateHeaders);
       }
       try {
-        return send(res, 200, await answer(body.question || ''), 'application/json; charset=utf-8', rateHeaders);
+        const result = await answer(body.question || '');
+        const entry = buildAiLogEntry({ question: body.question || '', result, status: 200, runtime: 'node-server', detectLanguage });
+        pushMemoryLog(entry);
+        if (mongo) await recordMongoAiLog(entry).catch(() => {});
+        return send(res, 200, result, 'application/json; charset=utf-8', rateHeaders);
       } catch (error) {
         console.error(`Brew Buddy provider error: ${error.message}`);
+        const entry = buildAiLogEntry({ question: body.question || '', status: 502, runtime: 'node-server', detectLanguage, error: error.message });
+        pushMemoryLog(entry);
+        if (mongo) await recordMongoAiLog(entry).catch(() => {});
         return send(
           res,
           502,
@@ -294,7 +329,15 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
     }
 
     if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
-    let requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname === '/support' ? '/support.html' : url.pathname);
+    let requested = decodeURIComponent(
+      url.pathname === '/'
+        ? '/index.html'
+        : url.pathname === '/support'
+          ? '/support.html'
+          : url.pathname === '/ai-logs'
+            ? '/ai-logs.html'
+            : url.pathname
+    );
     const file = path.resolve(root, '.' + requested);
     if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
       return send(res, 403, { error: 'Forbidden' });
