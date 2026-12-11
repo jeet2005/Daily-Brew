@@ -74,8 +74,9 @@ function combineAnd(baseFilter, extraFilter) {
 }
 
 async function health(env) {
-  const ai = env.GROQ_API_KEY ? 'Groq AI' : 'Local KB fallback';
-  const ai_model = env.GROQ_API_KEY ? 'openai/gpt-oss-20b' : 'local-fallback';
+  const groqKey = String(env.GROQ_API_KEY || '').trim();
+  const ai = groqKey ? 'Groq AI' : 'Local KB fallback';
+  const ai_model = groqKey ? 'openai/gpt-oss-20b' : 'local-fallback';
   if (!env.MONGODB_URI) return json({ ok: true, service: 'Daily Brew demo', storage: 'MongoDB not configured', ai, ai_model });
   try {
     await withMongo(env, db => db.command({ ping: 1 }));
@@ -430,9 +431,10 @@ async function handleBrewBuddy(request, env) {
     return json({ error: 'Send valid JSON with a question.' }, 400, rateHeaders);
   }
   try {
+    const groqKey = String(env.GROQ_API_KEY || '').trim();
     const result = await answer(
       body.question || '',
-      env.GROQ_API_KEY ? { call: args => callGroq({ ...args, apiKey: env.GROQ_API_KEY }) } : {}
+      groqKey ? { call: args => callGroq({ ...args, apiKey: groqKey }) } : {}
     );
     const entry = buildAiLogEntry({ question: body.question || '', result, status: 200, runtime: 'cloudflare-worker', detectLanguage });
     await persistWorkerAiLog(entry, env);

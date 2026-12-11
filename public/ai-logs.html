@@ -3,132 +3,159 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF3E8">
   <meta name="author" content="Jeet Patel">
-  <title>Daily Brew — Live AI Logs</title>
+  <meta name="description" content="Daily Brew Live AI Logs — real-time telemetry, token usage, latency, and cost tracking for Brew Buddy.">
+  <title>Live AI Logs — Daily Brew</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
-  <header>
-    <nav aria-label="Navigation">
-      <a href="/">Storefront</a> |
-      <a href="/support">Support Desk</a> |
-      <a href="/api/health">API Health JSON</a> |
-      <a href="/api/ai-logs">Raw Logs JSON</a>
+<body class="support-page ai-logs-page">
+  <header class="tactile-nav">
+    <a class="tactile-logo" href="/" aria-label="Daily Brew home">
+      <span class="logo-word">da<span class="logo-i">ı<span class="logo-i-bean" aria-hidden="true"></span></span>ly <b>brew</b></span>
+    </a>
+
+    <nav class="tactile-nav-links" aria-label="AI logs navigation">
+      <a href="/">Storefront</a>
+      <a href="/support">Support Desk</a>
+      <a href="/ai-logs" class="is-active" aria-current="page">AI Logs</a>
+      <a href="/api/ai-logs" target="_blank" rel="noopener noreferrer">JSON Feed</a>
     </nav>
-    <h1>Daily Brew — Live AI Logs</h1>
-    <p>Real-time request telemetry from <code>POST /api/brew-buddy</code> (phone numbers &amp; emails automatically redacted). Simple HTML view with zero CSS overhead.</p>
+
+    <div class="ai-logs-pills">
+      <span class="desk-status" id="storageBadge"><i></i> CHECKING DB…</span>
+      <span class="desk-status" id="aiBadge"><i></i> CHECKING AI…</span>
+    </div>
   </header>
 
-  <main>
-    <section aria-labelledby="engineHeading">
-      <h2 id="engineHeading">Engine &amp; Storage Status</h2>
-      <p id="statusLine">Checking <code>/api/health</code> and <code>/api/ai-logs</code>…</p>
-    </section>
+  <main class="shell desk">
+    <div class="desk-heading">
+      <div>
+        <span class="eyebrow">DAILY BREW · REAL-TIME BREW BUDDY TELEMETRY</span>
+        <h1>Live AI <em>logs.</em></h1>
+        <p>Live request stream from <code>POST /api/brew-buddy</code> across routes, KB hits, token usage, latency, and INR cost (phones &amp; emails automatically redacted).</p>
+      </div>
+      <div class="desk-stat">
+        <span>STREAM TOTAL</span>
+        <b id="mTotalTop">0</b>
+        <small>logged calls</small>
+      </div>
+    </div>
+
+    <p class="logs-status-banner" id="statusLine">Checking <code>/api/health</code> and <code>/api/ai-logs</code>…</p>
 
     <section aria-labelledby="summaryHeading">
-      <h2 id="summaryHeading">Live Telemetry Summary</h2>
-      <div tabindex="0" role="region" aria-label="Telemetry summary table" style="overflow-x:auto; max-width:100%;">
-        <table border="1" cellpadding="6" cellspacing="0">
-        <thead>
-          <tr>
-            <th>Logged Calls</th>
-            <th>Groq LLM Calls</th>
-            <th>Skip-LLM / Canned</th>
-            <th>Errors / 429</th>
-            <th>Avg Latency</th>
-            <th>Avg Input Tokens</th>
-            <th>Avg Output Tokens</th>
-            <th>Est. Cost Total (INR)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td id="mTotal">0</td>
-            <td id="mLlm">0</td>
-            <td id="mSkip">0</td>
-            <td id="mErr">0</td>
-            <td id="mLat">0 ms</td>
-            <td id="mIn">0</td>
-            <td id="mOut">0</td>
-            <td id="mCost">₹0.000000</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2 id="summaryHeading" class="visually-hidden">Live Telemetry Summary</h2>
+      <div class="kpi-strip">
+        <div class="kpi-card"><span>Logged Calls</span><b id="mTotal">0</b></div>
+        <div class="kpi-card"><span>Groq LLM Calls</span><b id="mLlm">0</b></div>
+        <div class="kpi-card"><span>Skip-LLM / Canned</span><b id="mSkip">0</b></div>
+        <div class="kpi-card"><span>Errors / 429</span><b id="mErr">0</b></div>
+        <div class="kpi-card"><span>Avg Latency</span><b id="mLat">0 ms</b></div>
+        <div class="kpi-card"><span>Avg Input Tokens</span><b id="mIn">0</b></div>
+        <div class="kpi-card"><span>Avg Output Tokens</span><b id="mOut">0</b></div>
+        <div class="kpi-card"><span>Est. Total Cost</span><b id="mCost">₹0.000000</b></div>
       </div>
     </section>
 
-    <section aria-labelledby="testHeading">
-      <h2 id="testHeading">Send Live Test Prompt</h2>
+    <section class="logs-panel" aria-labelledby="testHeading">
+      <div class="logs-panel-head">
+        <div>
+          <span class="eyebrow">INTERACTIVE PROBE</span>
+          <h2 id="testHeading">Send Live Test Prompt</h2>
+        </div>
+      </div>
       <form id="testForm">
-        <label for="promptInput">Ask Brew Buddy:</label>
-        <input id="promptInput" name="question" type="text" size="42" style="max-width:100%;" placeholder="e.g. How do I make cold brew at home?" required>
-        <button type="submit" id="sendBtn">Send Request</button>
+        <label class="visually-hidden" for="promptInput">Ask Brew Buddy a question</label>
+        <div class="logs-prompt-row">
+          <input id="promptInput" class="logs-prompt-input" name="question" type="text" placeholder="Ask Brew Buddy anything (e.g. How do I make cold brew at home?)" required>
+          <button type="submit" id="sendBtn" class="button">SEND PROMPT <span>↗</span></button>
+        </div>
       </form>
-      <p>
-        Quick tests:
-        <button type="button" data-sample="How do I make cold brew at home?">Recipe (RAG LLM)</button>
-        <button type="button" data-sample="Cold brew kitne din chalega?">Hinglish Storage</button>
-        <button type="button" data-sample="Where is my order DB10231?">Order Status (Skip LLM)</button>
-        <button type="button" data-sample="Is it okay to drink coffee during pregnancy?">Health (kb-003 Safety)</button>
-        <button type="button" data-sample="Hello">Greeting (Skip LLM)</button>
-      </p>
-      <p id="testStatus" aria-live="polite"></p>
+      <div class="logs-quick-samples">
+        <span>Quick tests:</span>
+        <button type="button" class="demo-role-btn" data-sample="How do I make cold brew at home?">Recipe (RAG LLM)</button>
+        <button type="button" class="demo-role-btn" data-sample="Cold brew kitne din chalega?">Hinglish Storage</button>
+        <button type="button" class="demo-role-btn" data-sample="Where is my order DB10231?">Order Status (Skip LLM)</button>
+        <button type="button" class="demo-role-btn" data-sample="Is it okay to drink coffee during pregnancy?">Health (kb-003 Safety)</button>
+        <button type="button" class="demo-role-btn" data-sample="Hello">Greeting (Skip LLM)</button>
+      </div>
+      <p id="testStatus" class="logs-test-reply" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="streamHeading">
-      <h2 id="streamHeading">Live Request Stream</h2>
-      <p>
-        <label for="routeFilter">Filter:</label>
-        <select id="routeFilter">
-          <option value="">All requests</option>
-          <option value="llm">LLM calls only</option>
-          <option value="skip">Skip-LLM / zero tokens</option>
-          <option value="error">Errors / rate limits</option>
-        </select>
-        <button type="button" id="refreshBtn">Refresh Now</button>
-        <label><input type="checkbox" id="autoRefresh" checked> Auto-refresh every 3s</label>
-      </p>
-
-      <div tabindex="0" role="region" aria-label="Live AI request logs table" style="overflow-x:auto; max-width:100%;">
-      <table border="1" cellpadding="6" cellspacing="0">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Timestamp</th>
-            <th>Status</th>
-            <th>Runtime</th>
-            <th>Route</th>
-            <th>Language</th>
-            <th>Model</th>
-            <th>KB IDs</th>
-            <th>Tokens (in / cached / out)</th>
-            <th>Latency</th>
-            <th>Est. Cost (INR)</th>
-            <th>Question</th>
-            <th>Answer Preview</th>
-          </tr>
-        </thead>
-        <tbody id="logsBody">
-          <tr>
-            <td colspan="13">Loading live AI logs…</td>
-          </tr>
-        </tbody>
-      </table>
+    <section class="logs-panel" aria-labelledby="streamHeading">
+      <div class="logs-panel-head">
+        <div>
+          <span class="eyebrow">RECENT 100 CALLS · DURABLE OBJECT / MONGODB / MEMORY</span>
+          <h2 id="streamHeading">Live Request Stream</h2>
+        </div>
+        <div class="logs-toolbar">
+          <label for="routeFilter" class="visually-hidden">Filter request route</label>
+          <select id="routeFilter">
+            <option value="">All requests</option>
+            <option value="llm">LLM calls only</option>
+            <option value="skip">Skip-LLM / zero tokens</option>
+            <option value="error">Errors / rate limits</option>
+          </select>
+          <button type="button" id="refreshBtn" class="demo-role-btn">REFRESH ↻</button>
+          <label class="logs-auto-toggle"><input type="checkbox" id="autoRefresh" checked> Auto-refresh (3s)</label>
+        </div>
       </div>
 
-      <details>
+      <div tabindex="0" role="region" aria-label="Live AI request logs table" class="logs-table-wrap">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Timestamp</th>
+              <th>Status</th>
+              <th>Runtime</th>
+              <th>Route</th>
+              <th>Lang</th>
+              <th>Model</th>
+              <th>KB IDs</th>
+              <th>Tokens (in/cache/out)</th>
+              <th>Latency</th>
+              <th>Cost (INR)</th>
+              <th>Question</th>
+              <th>Answer Preview</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody">
+            <tr>
+              <td colspan="13">Loading live AI logs…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="logs-raw-details">
         <summary>Inspect raw <code>/api/ai-logs</code> JSON response</summary>
-        <pre id="rawJson" style="white-space:pre-wrap; word-break:break-word;">{}</pre>
+        <pre id="rawJson">{}</pre>
       </details>
     </section>
   </main>
 
-  <footer>
-    <p><small>Daily Brew Live Telemetry · Logs capped at most recent 100 entries across Node memory / MongoDB (<code>ai_logs</code>) / Cloudflare Durable Object.</small></p>
-    <p><small>Developed by <strong>Jeet Patel</strong> · <a href="https://github.com/jeet2005" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/jeetpatel1908/" target="_blank" rel="noopener noreferrer">LinkedIn</a></small></p>
+  <footer class="tactile-footer">
+    <div class="shell footer-bottom">
+      <span>© 2026 DAILY BREW · DEVELOPED BY <a href="https://www.linkedin.com/in/jeetpatel1908/" target="_blank" rel="noopener noreferrer">JEET PATEL</a></span>
+      <span>
+        <a href="https://github.com/jeet2005" target="_blank" rel="noopener noreferrer">GITHUB</a>
+        ·
+        <a href="https://www.linkedin.com/in/jeetpatel1908/" target="_blank" rel="noopener noreferrer">LINKEDIN</a>
+        ·
+        <a href="/">← BACK TO STOREFRONT</a>
+      </span>
+    </div>
   </footer>
 
   <script>
     const statusLine = document.getElementById('statusLine');
+    const storageBadge = document.getElementById('storageBadge');
+    const aiBadge = document.getElementById('aiBadge');
     const logsBody = document.getElementById('logsBody');
     const rawJson = document.getElementById('rawJson');
     const routeFilter = document.getElementById('routeFilter');
@@ -138,15 +165,18 @@
     const promptInput = document.getElementById('promptInput');
     const testStatus = document.getElementById('testStatus');
 
-    function cell(text) {
+    function cell(text, className = '') {
       const td = document.createElement('td');
+      if (className) td.className = className;
       td.textContent = text;
       return td;
     }
 
     function renderSummary(summary) {
       const s = summary || {};
-      document.getElementById('mTotal').textContent = String(s.total_requests ?? 0);
+      const total = String(s.total_requests ?? 0);
+      document.getElementById('mTotal').textContent = total;
+      document.getElementById('mTotalTop').textContent = total;
       document.getElementById('mLlm').textContent = String(s.llm_calls ?? 0);
       document.getElementById('mSkip').textContent = String(s.skip_llm_calls ?? 0);
       document.getElementById('mErr').textContent = String(s.error_calls ?? 0);
@@ -170,24 +200,33 @@
 
       logs.forEach((entry, idx) => {
         const tr = document.createElement('tr');
-        const ts = entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() + ' (' + entry.timestamp + ')' : '-';
+        const ts = entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : '-';
         const kbList = Array.isArray(entry.sources) && entry.sources.length ? entry.sources.join(', ') : '-';
         const tokens = `${entry.input_tokens || 0} / ${entry.cached_input_tokens || 0} / ${entry.output_tokens || 0}`;
-        tr.appendChild(cell(String(idx + 1)));
-        tr.appendChild(cell(ts));
-        tr.appendChild(cell(String(entry.status || 200)));
-        tr.appendChild(cell(entry.runtime || '-'));
-        tr.appendChild(cell(entry.route || '-'));
-        tr.appendChild(cell(entry.language || '-'));
-        tr.appendChild(cell(entry.model || '-'));
-        tr.appendChild(cell(kbList));
-        tr.appendChild(cell(tokens));
-        tr.appendChild(cell(`${entry.latency_ms ?? 0} ms`));
-        tr.appendChild(cell(`₹${Number(entry.est_cost_inr || 0).toFixed(6)}`));
+        tr.appendChild(cell(String(idx + 1), 'logs-mono'));
+        tr.appendChild(cell(ts, 'logs-mono'));
+        tr.appendChild(cell(String(entry.status || 200), 'logs-mono'));
+        tr.appendChild(cell(entry.runtime || '-', 'logs-mono'));
+        tr.appendChild(cell(entry.route || '-', 'logs-mono'));
+        tr.appendChild(cell(entry.language || '-', 'logs-mono'));
+        tr.appendChild(cell(entry.model || '-', 'logs-mono'));
+        tr.appendChild(cell(kbList, 'logs-mono'));
+        tr.appendChild(cell(tokens, 'logs-mono'));
+        tr.appendChild(cell(`${entry.latency_ms ?? 0} ms`, 'logs-mono'));
+        tr.appendChild(cell(`₹${Number(entry.est_cost_inr || 0).toFixed(6)}`, 'logs-mono'));
         tr.appendChild(cell(entry.question || '-'));
         tr.appendChild(cell(entry.answer_preview || '-'));
         logsBody.appendChild(tr);
       });
+    }
+
+    function updateBadge(el, connected, text) {
+      if (!el) return;
+      el.classList.toggle('is-connected', connected);
+      el.textContent = '';
+      const dot = document.createElement('i');
+      el.appendChild(dot);
+      el.appendChild(document.createTextNode(' ' + text));
     }
 
     async function loadLogs() {
@@ -201,8 +240,15 @@
         const health = healthRes.ok ? await healthRes.json() : null;
         const data = await logsRes.json();
 
-        const aiPart = health ? `AI: ${health.ai} (${health.ai_model}) · DB: ${health.storage}` : 'Health unavailable';
-        statusLine.textContent = `${aiPart} · Log Store: ${data.store || '-'} (${data.runtime || '-'}) · Last updated: ${new Date().toLocaleTimeString()}`;
+        if (health) {
+          const mongoOk = health.storage === 'MongoDB';
+          const groqOk = health.ai === 'Groq AI';
+          updateBadge(storageBadge, mongoOk, String(health.storage || 'STORAGE').toUpperCase());
+          updateBadge(aiBadge, groqOk, groqOk ? `GROQ AI · ${health.ai_model}` : 'LOCAL KB FALLBACK');
+          statusLine.textContent = `AI: ${health.ai} (${health.ai_model}) · DB: ${health.storage} · Log Store: ${data.store || '-'} (${data.runtime || '-'}) · Updated ${new Date().toLocaleTimeString()}${!groqOk ? ' · Tip: Set GROQ_API_KEY in Cloudflare Worker Variables & Secrets to enable live Groq AI.' : ''}`;
+        } else {
+          statusLine.textContent = `Log Store: ${data.store || '-'} · Updated ${new Date().toLocaleTimeString()}`;
+        }
 
         renderSummary(data.summary);
         renderRows(data.logs);
@@ -216,7 +262,7 @@
       e.preventDefault();
       const q = promptInput.value.trim();
       if (!q) return;
-      testStatus.textContent = 'Sending to /api/brew-buddy…';
+      testStatus.textContent = 'Sending prompt to /api/brew-buddy…';
       try {
         const res = await fetch('/api/brew-buddy', {
           method: 'POST',

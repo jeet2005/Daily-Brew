@@ -294,7 +294,7 @@ test('Brew Buddy handles greetings warmly, /support route resolves, and /api/hea
     ]);
     assert.equal(logsHtmlRes.status, 200);
     const logsHtml = await logsHtmlRes.text();
-    assert.match(logsHtml, /Daily Brew — Live AI Logs/);
+    assert.match(logsHtml, /Live AI Logs — Daily Brew/);
     assert.equal(logsApiRes.status, 200);
     const logsPayload = await logsApiRes.json();
     assert.ok(logsPayload.logs.length >= 1);

@@ -6,7 +6,9 @@ const memoryLogs = [];
 function redactSensitiveText(text) {
   return String(text || '')
     .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, '[REDACTED_PHONE]')
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, m =>
+      m.toLowerCase() === 'support@dailybrew.com' ? m : '[REDACTED_EMAIL]'
+    );
 }
 
 function estimateRequestCostInr(result) {
