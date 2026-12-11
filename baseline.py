@@ -33,7 +33,8 @@ def call_llm(system, user, model=None, sleep=time.sleep, opener=urllib.request.u
         raise RuntimeError("GROQ_API_KEY is missing; add it to the local .env file (never commit it).")
     body = json.dumps({"model": model or PRICING["models"]["baseline"]["id"],
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                       "temperature": 0, "max_tokens": 250}).encode()
+                       "temperature": 0, "max_completion_tokens": 1024,
+                       "reasoning_effort": "low"}).encode()
     request = urllib.request.Request(ENDPOINT, data=body,
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     for attempt in range(5):

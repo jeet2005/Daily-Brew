@@ -18,7 +18,7 @@ async function callGroq({ model, messages, fetchImpl = fetch, maxRetries = 4, sl
     const response = await fetchImpl(ENDPOINT, {
       method: 'POST',
       headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 250 }),
+      body: JSON.stringify({ model, messages, temperature: 0, max_completion_tokens: 1024, reasoning_effort: 'low' }),
       signal: AbortSignal.timeout(60000)
     });
     if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {

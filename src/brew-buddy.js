@@ -39,8 +39,12 @@ function retrieve(question, limit = 3) {
   return selected;
 }
 function isOrderStatus(question) { return ORDER.test(question) && /where|status|track|kahan|mera|hasn't arrived|not arrived|late/i.test(question); }
+function isStaleTracking(question) { return /track|tracking|awb/i.test(question) && /not updated|hasn't updated|not moved|no update|stale/i.test(question); }
 function languageStyle(question) { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar|mein|din)\b/i.test(question) ? 'Hinglish (Hindi written in Latin script)' : 'the same language and style as the customer'; }
-function orderReply() { return 'I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.'; }
+function isHinglish(question) { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar|mein|din)\b/i.test(question); }
+function orderReply(question='') { return isHinglish(question) ? 'Main yahan live order tracking nahi dekh sakta. Kripya apna order number share karein; hamari support team latest status check kar degi.' : 'I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.'; }
+function staleTrackingReply(question='') { return isHinglish(question) ? 'Main live tracking nahi dekh sakta. Agar 3 business days se zyada update nahi aaya hai, kripya apna order number support team ko bhejein.' : 'I can’t see live tracking here. If tracking has not updated for more than 3 business days, please share your order number with support so they can check it.'; }
+function angryReply() { return 'I’m sorry this has been frustrating. Please share your order number and a brief description of what went wrong so our support team can help.'; }
 function fallbackReply() { return 'I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.'; }
 function safetyReply(question='') { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar)\b/i.test(question) ? 'Main health ya caffeine safety ke baare mein medical salah nahi de sakta. Kripya apne doctor se poochhein.' : 'I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.'; }
 function shouldAbstain(question) { return /roast date|most recent coffee bag|my latest bag|customer.s account detail/i.test(question); }
@@ -48,8 +52,10 @@ async function answer(question, options = {}) {
   const q = String(question).trim();
   if (!q) return { answer: 'What would you like to know about Daily Brew?', sources: [], input_tokens: 0, output_tokens: 0, latency_s: 0, route: 'empty' };
   const start = performance.now();
-  if (isOrderStatus(q)) return { answer: orderReply(), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'order-skip-llm' };
+  if (isStaleTracking(q)) return { answer: staleTrackingReply(q), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'stale-tracking-skip-llm' };
+  if (isOrderStatus(q)) return { answer: orderReply(q), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'order-skip-llm' };
   if (OFF_TOPIC.test(q)) return { answer: 'I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with anything from our menu or support team?', sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'off-topic-refusal' };
+  if (ANGRY.test(q)) return { answer: angryReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'empathetic-support-handoff' };
   if (shouldAbstain(q)) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
   const hits = retrieve(q, 3);
   if (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
@@ -59,7 +65,6 @@ async function answer(question, options = {}) {
   const provider = options.call || (args => callGroq(args));
   const result = !process.env.GROQ_API_KEY && !options.call ? {answer:hits[0].text,input_tokens:0,output_tokens:0,model:'local-fallback'} : await provider({ model: pricing.models.mine.id, messages: [{role:'system',content:SAFETY}, {role:'user',content:user}] });
   let response=forcedHealth?safetyReply(q):result.answer;
-  if(ANGRY.test(q)&&!/sorry|apolog/i.test(response))response=`I’m sorry this has been frustrating. ${response}`;
   return { answer: response, sources: hits.map(x => x.id), input_tokens: result.input_tokens, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || pricing.models.mine.id };
 }
 function loadAll() { return kb.map(e => `${e.id} [${e.topic}; aliases: ${(e.aliases||[]).join(', ')}] ${e.text}`).join('\n'); }
@@ -75,4 +80,4 @@ async function answerBaseline(question, options = {}) {
   if(ANGRY.test(question) && !/sorry|apolog/i.test(response)) response=`I’m sorry this has been frustrating. ${response}`;
   return {answer:response,input_tokens:result.input_tokens,output_tokens:result.output_tokens,latency_s:(performance.now()-start)/1000,route:'full-kb-llm',model:result.model||pricing.models.baseline.id};
 }
-module.exports={SAFETY,CONFIDENCE_THRESHOLD,retrieve,answer,answerBaseline,baselinePrompt,loadAll,isOrderStatus,HEALTH,OFF_TOPIC};
+module.exports={SAFETY,CONFIDENCE_THRESHOLD,retrieve,answer,answerBaseline,baselinePrompt,loadAll,isOrderStatus,isStaleTracking,HEALTH,OFF_TOPIC};
