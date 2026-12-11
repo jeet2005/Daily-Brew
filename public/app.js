@@ -1,4 +1,5 @@
-import { BeanPhysics } from '/js/bean-universe.js';
+import { IntroExperience } from '/js/intro-experience.js';
+import { HomeBeanCup } from '/js/home-cup.js';
 import { createRealisticBeanCollection } from '/js/bean-sprites.js';
 import { EspressoTransition } from '/js/espresso-transition.js';
 import { BeanParticleSystem } from '/js/bean-particles.js';
@@ -19,54 +20,36 @@ function toast(message) {
 // 1. Global Every-Click Coffee Physics System (Pooled Rigid-Body Bean Pool)
 const particles = new BeanParticleSystem(document.getElementById('beanParticleCanvas'));
 
-// 2. Opening Sequence: Sea of Realistic Beans -> Finger Sweep -> Powder-Traced "daily brew" -> Physical Spill
-const openingSection = document.getElementById('openingSection');
-const openingControls = document.getElementById('openingControls');
-const openingPhaseLabel = document.getElementById('openingPhaseLabel');
-
-const PHASE_LABELS = {
-  beans: 'DRAG ACROSS THE BEANS',
-  clearing: 'SWEEPING BEANS ASIDE…',
-  tracing: 'TRACING DAILY BREW IN COFFEE POWDER…',
-  spill: 'SPILLING BEANS ACROSS THE TABLE…',
-  settled: 'READY TO EXPLORE'
-};
-
-const beanPhysics = new BeanPhysics(document.getElementById('openingCanvas'), {
-  onPhaseChange(phase) {
-    if (openingPhaseLabel) {
-      openingPhaseLabel.textContent = PHASE_LABELS[phase] || '';
-    }
-    if (phase === 'settled') {
-      openingSection.classList.add('is-cup-ready');
-      openingControls?.classList.add('is-hidden');
-    } else {
-      openingSection.classList.remove('is-cup-ready');
-      openingControls?.classList.remove('is-hidden');
-    }
+// 2. PART 1: Dedicated Full-Screen Intro (Bean Sea -> Finger Sweep -> Powder-Traced "daily brew" -> Spill)
+const intro = new IntroExperience({
+  overlayEl: document.getElementById('introOverlay'),
+  canvasEl: document.getElementById('introCanvas'),
+  phaseLabelEl: document.getElementById('introPhaseLabel'),
+  onComplete() {
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
   }
 });
 
-document.getElementById('tipTableBtn')?.addEventListener('click', (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  particles.scatter(r.left + r.width / 2, r.top, 10);
-  beanPhysics.triggerSpill();
+document.getElementById('skipIntroBtn')?.addEventListener('click', () => {
+  intro.triggerSpill();
 });
 
-document.getElementById('replayOpeningBtn')?.addEventListener('click', (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  particles.scatter(r.left + r.width / 2, r.top + r.height / 2, 10);
-  beanPhysics.replay();
+document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
+  intro.replay();
 });
 
-// 3. Espresso Split Transition
+// 3. PART 2: Distinct Home Hero Bean-Made Coffee Cup
+const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'));
+
+// 4. Espresso Split Transition (scroll from Home Hero into Menu)
 const espressoTransition = new EspressoTransition({
   puddlePath: document.getElementById('espressoPuddlePath'),
   cremaPath: document.getElementById('espressoCremaPath'),
-  droplets: [...document.querySelectorAll('.espresso-drop')]
+  droplets: [...document.querySelectorAll('.espresso-drop')],
+  homeCup
 });
 
-// 4. Interactive Coffee Menu & Cart
+// 5. Interactive Coffee Menu & Cart
 const menu = new InteractiveMenu({
   gridEl: document.getElementById('productGrid'),
   bagCountEl: document.getElementById('bagCount'),
@@ -85,7 +68,7 @@ const menu = new InteractiveMenu({
 });
 menu.load();
 
-// 5. Brew Buddy Coffee-Bean Mascot & Real Groq AI Integration
+// 6. Brew Buddy Coffee-Bean Mascot & Real Groq AI Integration
 new CoffeeMascot({
   mascotWrapEl: document.getElementById('mascotStage'),
   pupilsEl: [...document.querySelectorAll('.mascot-pupil')],
@@ -97,7 +80,7 @@ new CoffeeMascot({
   particles
 });
 
-// 6. Populate Final Section with Realistic Procedural Bean Cutouts
+// 7. Populate Final Section with Realistic Procedural Bean Cutouts
 const finalBeansWrap = document.getElementById('finalScatteredBeans');
 if (finalBeansWrap) {
   const urls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
@@ -106,7 +89,7 @@ if (finalBeansWrap) {
     .join('');
 }
 
-// 7. Hook Every-Click Coffee Physics System to Logo, Nav, Cart & Dialogs
+// 8. Hook Every-Click Coffee Physics System to Logo, Nav, Cart & Dialogs
 document.getElementById('brandLogo')?.addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   particles.gatherCircle(r.left + r.width / 2, r.top + r.height / 2, 12);
@@ -167,33 +150,27 @@ document.getElementById('mobileCartBtn')?.addEventListener('click', () => {
   document.getElementById('bagDialog').showModal();
 });
 
-// 8. GSAP ScrollTrigger Choreography
+// 9. GSAP ScrollTrigger Choreography
 if (!REDUCED_MOTION && typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined') {
   const { gsap, ScrollTrigger } = window;
   gsap.registerPlugin(ScrollTrigger);
 
-  // Trigger bean spill if user scrolls early + scrub organic espresso transition
   ScrollTrigger.create({
-    trigger: '#openingSection',
+    trigger: '#home',
     start: 'top top',
     end: 'bottom top',
     scrub: 0.25,
     onUpdate(self) {
-      if (self.progress > 0.08 && beanPhysics.phase !== 'spill' && beanPhysics.phase !== 'settled') {
-        beanPhysics.triggerSpill();
-      }
       espressoTransition.update(self.progress);
     }
   });
 
-  // Gentle parallax on Brand Story photo
   gsap.to('.story-photo-card', {
     y: -24,
     rotation: -1.5,
     scrollTrigger: { trigger: '#story', start: 'top bottom', end: 'bottom top', scrub: true }
   });
 
-  // Scattered beans subtle float in Final Spill section
   gsap.to('.scatter-bean-img', {
     y: -18,
     stagger: 0.08,

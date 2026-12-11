@@ -1,18 +1,21 @@
 /**
  * Espresso Split Transition.
- * Animates an organic SVG espresso liquid curve & droplets as the user scrolls
- * out of the coffee bean opening surface into the Interactive Coffee Menu.
+ * Tilts the Home Hero bean cup on scroll and animates an organic SVG espresso liquid curve
+ * & droplets as the user scrolls from the Home Hero into the Interactive Coffee Menu.
  */
 export class EspressoTransition {
-  constructor({ puddlePath, cremaPath, droplets }) {
+  constructor({ puddlePath, cremaPath, droplets, homeCup }) {
     this.puddlePath = puddlePath;
     this.cremaPath = cremaPath;
     this.droplets = droplets || [];
+    this.homeCup = homeCup;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   update(progress) {
     const p = Math.max(0, Math.min(1, progress));
+    this.homeCup?.setTilt?.(p);
+
     if (this.reducedMotion || !this.puddlePath) return;
 
     const spread = Math.max(0, (p - 0.1) / 0.9);

@@ -5,8 +5,7 @@ import {
 } from './bean-sprites.js';
 
 /**
- * Hand-traced fingertip stroke paths for "daily" and "brew" (normalized around 0,0).
- * Each stroke is an array of [x, y] control points interpolated smoothly along arc length.
+ * Hand-traced continuous fingertip stroke paths for "daily" and "brew" (normalized around 0,0).
  */
 const DAILY_BREW_STROKES = [
   // "d" bowl + stem
@@ -30,7 +29,7 @@ const DAILY_BREW_STROKES = [
   [[38, 35], [44, 60], [54, 40], [64, 60], [74, 35]]
 ];
 
-function sampleStrokePoints(strokes, scale, cx, cy, stepDist = 4) {
+function sampleStrokePoints(strokes, scale, cx, cy, stepDist = 3.5) {
   const segments = [];
   for (const rawPts of strokes) {
     const dense = [];
@@ -45,10 +44,7 @@ function sampleStrokePoints(strokes, scale, cx, cy, stepDist = 4) {
       const steps = Math.max(2, Math.ceil(dist / stepDist));
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
-        dense.push({
-          x: sx0 + (sx1 - sx0) * t,
-          y: sy0 + (sy1 - sy0) * t
-        });
+        dense.push({ x: sx0 + (sx1 - sx0) * t, y: sy0 + (sy1 - sy0) * t });
       }
     }
     if (dense.length) segments.push(dense);
@@ -56,15 +52,11 @@ function sampleStrokePoints(strokes, scale, cx, cy, stepDist = 4) {
   return segments;
 }
 
-/**
- * Generates an organic multi-point fingertip clearing path across the central bean bed.
- */
 function buildClearingSweepPath(cx, cy, maxR) {
-  const pts = [];
-  // Approach from lower-left edge into center, then sweep an irregular spiral
-  pts.push({ x: cx - maxR * 1.15, y: cy + maxR * 0.45 });
-  pts.push({ x: cx - maxR * 0.45, y: cy + maxR * 0.1 });
-
+  const pts = [
+    { x: cx - maxR * 1.15, y: cy + maxR * 0.42 },
+    { x: cx - maxR * 0.42, y: cy + maxR * 0.08 }
+  ];
   const turns = 2.6;
   const totalSteps = 84;
   for (let i = 0; i <= totalSteps; i++) {
@@ -80,21 +72,26 @@ function buildClearingSweepPath(cx, cy, maxR) {
   return pts;
 }
 
-export class BeanPhysics {
-  constructor(canvas, callbacks = {}) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.callbacks = callbacks;
+/**
+ * Dedicated Full-Screen Opening Intro (Separate from Home Hero).
+ * Plays: Edge-to-Edge Bean Sea -> Finger Sweep -> Coffee Powder Reveal
+ * -> Finger-Traced "daily brew" -> Physical Tipped Spill -> Exits cleanly to reveal Home.
+ */
+export class IntroExperience {
+  constructor({ overlayEl, canvasEl, phaseLabelEl, onComplete }) {
+    this.overlayEl = overlayEl;
+    this.canvas = canvasEl;
+    this.ctx = canvasEl.getContext('2d');
+    this.phaseLabelEl = phaseLabelEl;
+    this.onComplete = onComplete;
 
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.isMobile = window.matchMedia('(max-width: 768px)').matches;
 
-    // Build realistic procedural photographic assets once
     this.sprites = createRealisticBeanCollection(14);
     this.powderTile = createCoffeePowderTile(256);
     this.powderPattern = null;
 
-    // Offscreen canvas storing the carved "daily brew" coffee powder strokes
     this.traceCanvas = document.createElement('canvas');
     this.traceCtx = this.traceCanvas.getContext('2d');
 
@@ -102,36 +99,43 @@ export class BeanPhysics {
     this.height = 0;
     this.dpr = 1;
 
-    this.underBeans = []; // Stationary base layer nestled in powder
-    this.beans = [];      // Dynamic top layer with real 2D collision & spill physics
+    this.underBeans = [];
+    this.beans = [];
     this.sweepPath = [];
     this.traceStrokes = [];
     this.totalTracePoints = 0;
     this.drawnPointCount = 0;
 
-    this.finger = { x: -999, y: -999, active: false, mode: 'none' };
-    this.userPointer = { x: -999, y: -999, prevX: -999, prevY: -999, vx: 0, vy: 0, down: false };
+    this.finger = { x: -999, y: -999, active: false };
+    this.userPointer = { x: -999, y: -999, vx: 0, vy: 0, down: false };
 
-    this.phase = this.reducedMotion ? 'settled' : 'beans'; // beans -> clearing -> tracing -> spill -> settled
+    this.phase = 'beans'; // beans -> clearing -> tracing -> hold -> spill -> done
     this.phaseTime = 0;
-    this.trayTilt = 0;
+    this.overlayAlpha = 1;
     this.spillWaveSpawned = 0;
-    this.isVisible = true;
     this.rafId = 0;
     this.lastFrame = performance.now();
 
-    // Spatial hash map for O(N) bean-to-bean collisions
     this.gridCell = 48;
     this.spatialGrid = new Map();
 
-    this.init();
+    this.bindEvents();
+    this.resize();
+
+    if (this.reducedMotion) {
+      this.finishImmediately();
+    } else {
+      this.start();
+    }
   }
 
-  init() {
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
+  bindEvents() {
+    window.addEventListener('resize', () => {
+      if (this.phase !== 'done') this.resize();
+    });
 
-    const updatePointer = (e) => {
+    const onMove = (e) => {
+      if (this.phase === 'done') return;
       const rect = this.canvas.getBoundingClientRect();
       const nx = e.clientX - rect.left;
       const ny = e.clientY - rect.top;
@@ -139,33 +143,28 @@ export class BeanPhysics {
         this.userPointer.vx = (nx - this.userPointer.x) * 0.45;
         this.userPointer.vy = (ny - this.userPointer.y) * 0.45;
       }
-      this.userPointer.prevX = this.userPointer.x;
-      this.userPointer.prevY = this.userPointer.y;
       this.userPointer.x = nx;
       this.userPointer.y = ny;
     };
 
-    window.addEventListener('pointermove', updatePointer, { passive: true });
+    this.canvas.addEventListener('pointermove', onMove, { passive: true });
     this.canvas.addEventListener('pointerdown', (e) => {
       this.userPointer.down = true;
-      updatePointer(e);
+      onMove(e);
     });
-    window.addEventListener('pointerup', () => {
-      this.userPointer.down = false;
-    });
+    window.addEventListener('pointerup', () => { this.userPointer.down = false; });
 
-    new IntersectionObserver(
-      entries => { this.isVisible = entries[0]?.isIntersecting ?? true; },
-      { threshold: 0.02 }
-    ).observe(this.canvas);
-
-    this.loop(performance.now());
+    // Allow scrolling down / wheel to trigger spill immediately so user is never trapped
+    this.overlayEl?.addEventListener('wheel', (e) => {
+      if (e.deltaY > 18 && this.phase !== 'spill' && this.phase !== 'done') {
+        this.triggerSpill();
+      }
+    }, { passive: true });
   }
 
   resize() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.width = Math.max(320, Math.floor(rect.width));
-    this.height = Math.max(500, Math.floor(rect.height));
+    this.width = Math.max(320, window.innerWidth);
+    this.height = Math.max(480, window.innerHeight);
     this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
 
     this.canvas.width = this.width * this.dpr;
@@ -184,127 +183,105 @@ export class BeanPhysics {
     const W = this.width;
     const H = this.height;
     const cx = W / 2;
-    const cy = H * 0.48;
+    const cy = H * 0.49;
     const clearRadius = Math.min(Math.max(Math.min(W, H) * 0.25, 135), 220);
 
     this.clearRadius = clearRadius;
     this.center = { x: cx, y: cy };
     this.sweepPath = buildClearingSweepPath(cx, cy, clearRadius);
 
-    const textScale = Math.min(W / 440, clearRadius / 106) * 1.12;
+    const textScale = Math.min(W / 440, clearRadius / 106) * 1.14;
     this.traceStrokes = sampleStrokePoints(DAILY_BREW_STROKES, textScale, cx, cy, 3.5);
     this.totalTracePoints = this.traceStrokes.reduce((acc, s) => acc + s.length, 0);
     this.drawnPointCount = 0;
     this.traceCtx.clearRect(0, 0, W, H);
 
-    // Populate organic edge-to-edge coffee bean sea (NO uniform grid!)
     this.underBeans = [];
     this.beans = [];
 
-    // 1. Under-layer resting on the coffee powder bed
-    const underTarget = this.isMobile ? 130 : 230;
-    for (let i = 0; i < underTarget; i++) {
-      const x = Math.random() * (W + 40) - 20;
-      const y = Math.random() * (H + 40) - 20;
-      const scale = (this.isMobile ? 0.34 : 0.4) + Math.random() * 0.14;
+    const underCount = this.isMobile ? 130 : 230;
+    for (let i = 0; i < underCount; i++) {
       this.underBeans.push({
-        x,
-        y,
+        x: Math.random() * (W + 40) - 20,
+        y: Math.random() * (H + 40) - 20,
         angle: Math.random() * Math.PI * 2,
-        scale,
+        scale: (this.isMobile ? 0.34 : 0.4) + Math.random() * 0.14,
         sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
         clearedAlpha: 1
       });
     }
 
-    // 2. Top loose physical layer (organic packed distribution)
-    const topTarget = this.isMobile ? 170 : 300;
-    for (let i = 0; i < topTarget; i++) {
-      const x = Math.random() * (W + 40) - 20;
-      const y = Math.random() * (H + 40) - 20;
+    const topCount = this.isMobile ? 175 : 310;
+    for (let i = 0; i < topCount; i++) {
       const scale = (this.isMobile ? 0.38 : 0.44) + Math.random() * 0.18;
-      const radius = 24 * scale;
       this.beans.push({
-        x,
-        y,
+        x: Math.random() * (W + 40) - 20,
+        y: Math.random() * (H + 40) - 20,
         vx: 0,
         vy: 0,
         angle: Math.random() * Math.PI * 2,
         angVel: 0,
         scale,
-        radius,
+        radius: 24 * scale,
         mass: 0.7 + scale * 1.4,
         friction: 0.86 + Math.random() * 0.06,
-        restitution: 0.28 + Math.random() * 0.22,
+        restitution: 0.3 + Math.random() * 0.2,
         sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
-        resting: true,
-        spilled: false
+        resting: true
       });
     }
-
-    if (this.reducedMotion) {
-      this.applyReducedMotionState();
-    } else {
-      this.phase = 'beans';
-      this.phaseTime = 0;
-      this.trayTilt = 0;
-      this.spillWaveSpawned = 0;
-      this.callbacks.onPhaseChange?.('beans');
-    }
   }
 
-  applyReducedMotionState() {
-    this.phase = 'settled';
-    // Clear center organically and render complete traced "daily brew"
-    const { x: cx, y: cy } = this.center;
-    const r = this.clearRadius;
-    for (const b of this.underBeans) {
-      const dist = Math.hypot(b.x - cx, b.y - cy);
-      if (dist < r * 0.92) b.clearedAlpha = 0;
-    }
-    for (const b of this.beans) {
-      const dx = b.x - cx;
-      const dy = b.y - cy;
-      const dist = Math.hypot(dx, dy) || 1;
-      if (dist < r) {
-        b.x = cx + (dx / dist) * (r + 12 + Math.random() * 30);
-        b.y = cy + (dy / dist) * (r + 12 + Math.random() * 30);
-      }
-    }
-    this.renderAllTraceStrokes();
-    this.callbacks.onPhaseChange?.('settled');
+  start() {
+    cancelAnimationFrame(this.rafId);
+    this.phase = 'beans';
+    this.phaseTime = 0;
+    this.overlayAlpha = 1;
+    this.spillWaveSpawned = 0;
+    this.overlayEl.hidden = false;
+    this.overlayEl.style.opacity = '1';
+    this.overlayEl.style.pointerEvents = 'auto';
+    document.body.classList.add('intro-active');
+    this.setPhaseLabel('DRAG ACROSS THE BEANS');
+    this.setupScene();
+    this.lastFrame = performance.now();
+    this.loop(this.lastFrame);
   }
 
-  renderAllTraceStrokes() {
-    for (const stroke of this.traceStrokes) {
-      for (let i = 1; i < stroke.length; i++) {
-        this.carvePowderSegment(stroke[i - 1], stroke[i]);
-      }
-    }
-    this.drawnPointCount = this.totalTracePoints;
+  replay() {
+    if (this.reducedMotion) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    this.resize();
+    this.start();
   }
 
-  /**
-   * Carves a tactile fingertip groove into the coffee powder offscreen canvas:
-   * raised displaced powder ridges on sides, dark inner trench shadow, and warm parchment peek.
-   */
+  finishImmediately() {
+    cancelAnimationFrame(this.rafId);
+    this.phase = 'done';
+    this.overlayEl.hidden = true;
+    document.body.classList.remove('intro-active');
+    this.onComplete?.();
+  }
+
+  setPhaseLabel(txt) {
+    if (this.phaseLabelEl) this.phaseLabelEl.textContent = txt;
+  }
+
   carvePowderSegment(p0, p1) {
     const tctx = this.traceCtx;
     const w = this.isMobile ? 7.5 : 9.5;
-
     tctx.save();
     tctx.lineCap = 'round';
     tctx.lineJoin = 'round';
 
-    // 1. Raised displaced coffee powder mounds pushed to outer edges
-    tctx.strokeStyle = 'rgba(138, 84, 50, 0.58)';
+    // Raised displaced coffee grounds along stroke sides
+    tctx.strokeStyle = 'rgba(142, 86, 52, 0.58)';
     tctx.lineWidth = w + 7;
     tctx.beginPath();
     tctx.moveTo(p0.x + 1, p0.y + 1.5);
     tctx.lineTo(p1.x + 1, p1.y + 1.5);
     tctx.stroke();
 
-    // Scattered displaced coffee grounds around fingertip edge
     for (let k = 0; k < 3; k++) {
       const gx = p1.x + (Math.random() - 0.5) * (w + 14);
       const gy = p1.y + (Math.random() - 0.5) * (w + 14);
@@ -314,36 +291,30 @@ export class BeanPhysics {
       tctx.fill();
     }
 
-    // 2. Recessed upper-left groove wall shadow
-    tctx.strokeStyle = 'rgba(22, 10, 5, 0.78)';
+    // Recessed inner upper-left wall shadow
+    tctx.strokeStyle = 'rgba(22, 10, 5, 0.8)';
     tctx.lineWidth = w + 1.5;
     tctx.beginPath();
     tctx.moveTo(p0.x - 1.2, p0.y - 1.2);
     tctx.lineTo(p1.x - 1.2, p1.y - 1.2);
     tctx.stroke();
 
-    // 3. Exposed tray floor / compressed warm grounds inside traced stroke
+    // Warm parchment surface peek inside traced trough
     tctx.strokeStyle = '#DFC8AC';
     tctx.lineWidth = w - 2.2;
     tctx.beginPath();
     tctx.moveTo(p0.x + 0.6, p0.y + 0.6);
     tctx.lineTo(p1.x + 0.6, p1.y + 0.6);
     tctx.stroke();
-
     tctx.restore();
   }
 
-  /**
-   * Nudges beans out of the way of a moving fingertip at (fx, fy).
-   */
   applyFingerDisplacement(fx, fy, fvx, fvy, radius, strength = 1.0) {
-    // Fade/push under-layer beans exposed by finger sweep
     for (const ub of this.underBeans) {
       if (ub.clearedAlpha <= 0.02) continue;
       const dist = Math.hypot(ub.x - fx, ub.y - fy);
       if (dist < radius * 0.82) {
         ub.clearedAlpha = Math.max(0, ub.clearedAlpha - 0.25);
-        // Slightly shift under-bean outward
         const d = dist || 1;
         ub.x += ((ub.x - fx) / d) * 3.5;
         ub.y += ((ub.y - fy) / d) * 3.5;
@@ -359,7 +330,7 @@ export class BeanPhysics {
         const overlap = (hitDist - dist) / hitDist;
         const nx = dx / dist;
         const ny = dy / dist;
-        const push = overlap * 5.8 * strength / b.mass;
+        const push = (overlap * 5.8 * strength) / b.mass;
         b.vx += nx * push + fvx * 0.14 * overlap;
         b.vy += ny * push + fvy * 0.14 * overlap;
         b.angVel += (nx * fvy - ny * fvx) * 0.004 + (Math.random() - 0.5) * 0.04;
@@ -368,24 +339,21 @@ export class BeanPhysics {
     }
   }
 
-  /**
-   * Triggers a physically believable tipped-container coffee bean spill.
-   */
   triggerSpill() {
-    if (this.phase === 'spill' || this.phase === 'settled') return;
+    if (this.phase === 'spill' || this.phase === 'done') return;
     this.phase = 'spill';
     this.phaseTime = 0;
     this.spillWaveSpawned = 0;
-    this.callbacks.onPhaseChange?.('spill');
+    this.finger.active = false;
+    this.setPhaseLabel('SPILLING INTO DAILY BREW…');
 
-    // Wake beans gradually from the tipped upper-left side while sheltered beans stay still until hit
     const W = this.width;
     for (const b of this.beans) {
       const tipBias = Math.max(0, 1 - b.x / (W * 1.15));
-      if (Math.random() < 0.38 + tipBias * 0.42) {
+      if (Math.random() < 0.4 + tipBias * 0.45) {
         b.resting = false;
         b.vx += (1.2 + Math.random() * 2.8) * (0.4 + tipBias);
-        b.vy += (0.8 + Math.random() * 2.4);
+        b.vy += 1.2 + Math.random() * 2.6;
         b.angVel += (Math.random() - 0.5) * 0.14;
       }
     }
@@ -395,35 +363,24 @@ export class BeanPhysics {
     const W = this.width;
     for (let i = 0; i < count; i++) {
       const scale = (this.isMobile ? 0.38 : 0.44) + Math.random() * 0.18;
-      const startX = W * (0.04 + Math.random() * 0.28);
-      const startY = -30 - Math.random() * 90;
       this.beans.push({
-        x: startX,
-        y: startY,
-        vx: 3.2 + Math.random() * 5.6,
-        vy: 3.5 + Math.random() * 4.5,
+        x: W * (0.05 + Math.random() * 0.3),
+        y: -30 - Math.random() * 80,
+        vx: 3.4 + Math.random() * 5.2,
+        vy: 3.8 + Math.random() * 4.4,
         angle: Math.random() * Math.PI * 2,
         angVel: (Math.random() - 0.5) * 0.24,
         scale,
         radius: 24 * scale,
         mass: 0.75 + scale * 1.4,
-        friction: 0.89 + Math.random() * 0.05,
-        restitution: 0.3 + Math.random() * 0.22,
+        friction: 0.9,
+        restitution: 0.32 + Math.random() * 0.2,
         sprite: this.sprites[Math.floor(Math.random() * this.sprites.length)],
-        resting: false,
-        spilled: true
+        resting: false
       });
     }
   }
 
-  replay() {
-    if (this.reducedMotion) return;
-    this.setupScene();
-  }
-
-  /**
-   * Fast O(N) spatial-hash bean-to-bean rigid circle collision & rotational spin transfer.
-   */
   resolveBeanCollisions() {
     const cell = this.gridCell;
     const grid = this.spatialGrid;
@@ -431,14 +388,9 @@ export class BeanPhysics {
 
     for (let i = 0; i < this.beans.length; i++) {
       const b = this.beans[i];
-      const gx = Math.floor(b.x / cell);
-      const gy = Math.floor(b.y / cell);
-      const key = `${gx},${gy}`;
+      const key = `${Math.floor(b.x / cell)},${Math.floor(b.y / cell)}`;
       let bucket = grid.get(key);
-      if (!bucket) {
-        bucket = [];
-        grid.set(key, bucket);
-      }
+      if (!bucket) { bucket = []; grid.set(key, bucket); }
       bucket.push(i);
     }
 
@@ -451,57 +403,42 @@ export class BeanPhysics {
         for (let oy = -1; oy <= 1; oy++) {
           const bucket = grid.get(`${gx + ox},${gy + oy}`);
           if (!bucket) continue;
-
           for (let k = 0; k < bucket.length; k++) {
             const j = bucket[k];
             if (j <= i) continue;
             const b = this.beans[j];
-
-            // Skip pair if both beans are completely settled
             if (a.resting && b.resting) continue;
 
             const dx = b.x - a.x;
             const dy = b.y - a.y;
             const minDist = (a.radius + b.radius) * 0.84;
-            const distSq = dx * dx + dy * dy;
-            if (distSq >= minDist * minDist || distSq < 0.0001) continue;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= minDist * minDist || d2 < 0.0001) continue;
 
-            const dist = Math.sqrt(distSq);
-            const nx = dx / dist;
-            const ny = dy / dist;
-            const overlap = minDist - dist;
+            const d = Math.sqrt(d2);
+            const nx = dx / d;
+            const ny = dy / d;
+            const overlap = minDist - d;
+            const tot = a.mass + b.mass;
 
-            const totalMass = a.mass + b.mass;
-            const aShare = b.mass / totalMass;
-            const bShare = a.mass / totalMass;
+            a.x -= nx * overlap * (b.mass / tot);
+            a.y -= ny * overlap * (b.mass / tot);
+            b.x += nx * overlap * (a.mass / tot);
+            b.y += ny * overlap * (a.mass / tot);
 
-            // Positional separation
-            a.x -= nx * overlap * aShare;
-            a.y -= ny * overlap * aShare;
-            b.x += nx * overlap * bShare;
-            b.y += ny * overlap * bShare;
-
-            // Relative velocity impulse
             const rvx = b.vx - a.vx;
             const rvy = b.vy - a.vy;
-            const velAlongNormal = rvx * nx + rvy * ny;
-            if (velAlongNormal > 0) continue;
+            const vn = rvx * nx + rvy * ny;
+            if (vn > 0) continue;
 
             const e = Math.min(a.restitution, b.restitution);
-            const jImpulse = (-(1 + e) * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+            const jImp = (-(1 + e) * vn) / (1 / a.mass + 1 / b.mass);
+            a.vx -= (jImp / a.mass) * nx;
+            a.vy -= (jImp / a.mass) * ny;
+            b.vx += (jImp / b.mass) * nx;
+            b.vy += (jImp / b.mass) * ny;
 
-            a.vx -= (jImpulse / a.mass) * nx;
-            a.vy -= (jImpulse / a.mass) * ny;
-            b.vx += (jImpulse / b.mass) * nx;
-            b.vy += (jImpulse / b.mass) * ny;
-
-            // Wake bumped resting beans when hit with real kinetic energy
-            if (Math.abs(velAlongNormal) > 0.35) {
-              a.resting = false;
-              b.resting = false;
-            }
-
-            // Tangential spin from oblique collision
+            if (Math.abs(vn) > 0.35) { a.resting = false; b.resting = false; }
             const tangent = rvx * -ny + rvy * nx;
             a.angVel -= tangent * 0.007;
             b.angVel += tangent * 0.007;
@@ -517,13 +454,12 @@ export class BeanPhysics {
     const W = this.width;
     const H = this.height;
 
-    // 1. State Machine Progression
-    if (this.phase === 'beans' && this.phaseTime > 0.55) {
+    if (this.phase === 'beans' && this.phaseTime > 0.5) {
       this.phase = 'clearing';
       this.phaseTime = 0;
-      this.callbacks.onPhaseChange?.('clearing');
+      this.setPhaseLabel('SWEEPING BEANS ASIDE…');
     } else if (this.phase === 'clearing') {
-      const dur = 2.15;
+      const dur = 2.05;
       const t = Math.min(1, this.phaseTime / dur);
       const idxFloat = t * (this.sweepPath.length - 1);
       const i0 = Math.floor(idxFloat);
@@ -534,20 +470,19 @@ export class BeanPhysics {
       const fvx = (this.sweepPath[i1].x - this.sweepPath[i0].x) * 1.4;
       const fvy = (this.sweepPath[i1].y - this.sweepPath[i0].y) * 1.4;
 
-      this.finger = { x: fx, y: fy, active: true, mode: 'sweep' };
+      this.finger = { x: fx, y: fy, active: true };
       this.applyFingerDisplacement(fx, fy, fvx, fvy, this.isMobile ? 54 : 68, 1.25);
 
       if (t >= 1) {
         this.phase = 'tracing';
         this.phaseTime = 0;
-        this.callbacks.onPhaseChange?.('tracing');
+        this.setPhaseLabel('TRACING DAILY BREW IN COFFEE POWDER…');
       }
     } else if (this.phase === 'tracing') {
-      const dur = 2.65;
+      const dur = 2.5;
       const t = Math.min(1, this.phaseTime / dur);
       const targetCount = Math.floor(t * this.totalTracePoints);
 
-      // Progressively carve "daily brew" strokes into the coffee powder
       let counter = 0;
       let tipPos = null;
       for (const stroke of this.traceStrokes) {
@@ -561,57 +496,42 @@ export class BeanPhysics {
       }
       this.drawnPointCount = targetCount;
 
-      if (tipPos) {
-        this.finger = { x: tipPos.x, y: tipPos.y, active: true, mode: 'trace' };
-      } else if (t >= 1) {
-        this.finger.active = false;
-      }
+      if (tipPos) this.finger = { x: tipPos.x, y: tipPos.y, active: true };
+      else if (t >= 1) this.finger.active = false;
 
-      if (this.phaseTime > dur + 1.35) {
+      if (this.phaseTime > dur + 1.15) {
         this.triggerSpill();
       }
     } else if (this.phase === 'spill') {
-      this.finger.active = false;
-      // Tipped container pours beans in organic staggered waves
-      if (this.spillWaveSpawned < 3 && this.phaseTime > this.spillWaveSpawned * 0.28) {
+      if (this.spillWaveSpawned < 3 && this.phaseTime > this.spillWaveSpawned * 0.25) {
         this.spawnPouringBeans(this.isMobile ? 16 : 26);
         this.spillWaveSpawned++;
       }
 
-      if (this.phaseTime > 2.6) {
-        this.phase = 'settled';
-        this.phaseTime = 0;
-        this.callbacks.onPhaseChange?.('settled');
+      // After beans tumble and settle for ~1.1s, smoothly fade out the intro stage to reveal the Home Hero
+      if (this.phaseTime > 1.15) {
+        this.overlayAlpha = Math.max(0, 1 - (this.phaseTime - 1.15) / 0.75);
+        this.overlayEl.style.opacity = String(this.overlayAlpha);
+        if (this.overlayAlpha <= 0.01) {
+          this.finishImmediately();
+          return;
+        }
       }
     }
 
-    // Direct user pointer / touch interaction at any phase
     if (this.userPointer.x > -500 && (Math.hypot(this.userPointer.vx, this.userPointer.vy) > 0.5 || this.userPointer.down)) {
-      this.applyFingerDisplacement(
-        this.userPointer.x,
-        this.userPointer.y,
-        this.userPointer.vx,
-        this.userPointer.vy,
-        44,
-        0.95
-      );
+      this.applyFingerDisplacement(this.userPointer.x, this.userPointer.y, this.userPointer.vx, this.userPointer.vy, 44, 0.95);
       this.userPointer.vx *= 0.7;
       this.userPointer.vy *= 0.7;
     }
 
-    // 2. Integrate Bean Physics (gravity during spill, surface friction & boundaries)
-    const isSpilling = this.phase === 'spill' || this.phase === 'settled';
-    const gravityY = this.phase === 'spill' ? 0.28 : 0.12;
-    const gravityX = this.phase === 'spill' ? 0.08 : 0;
-
+    const isSpilling = this.phase === 'spill';
     for (const b of this.beans) {
       if (b.resting && !isSpilling) continue;
-
       if (isSpilling && !b.resting) {
-        b.vy += gravityY * step;
-        b.vx += gravityX * step;
+        b.vy += 0.34 * step;
+        b.vx += 0.08 * step;
       }
-
       b.x += b.vx * step;
       b.y += b.vy * step;
       b.angle += b.angVel * step;
@@ -621,8 +541,7 @@ export class BeanPhysics {
       b.vy *= damp;
       b.angVel *= 0.93;
 
-      // Natural settling floor & sides so beans pile at bottom edge instead of vanishing
-      const floorY = H - b.radius * 0.85;
+      const floorY = H - b.radius * 0.8;
       if (b.y > floorY) {
         b.y = floorY;
         if (Math.abs(b.vy) > 0.75) {
@@ -634,24 +553,15 @@ export class BeanPhysics {
           b.vx *= 0.82;
         }
       }
-      if (b.x < b.radius * 0.7) {
-        b.x = b.radius * 0.7;
-        b.vx = Math.abs(b.vx) * b.restitution;
-      } else if (b.x > W - b.radius * 0.7) {
-        b.x = W - b.radius * 0.7;
-        b.vx = -Math.abs(b.vx) * b.restitution;
-      }
+      if (b.x < b.radius * 0.7) { b.x = b.radius * 0.7; b.vx = Math.abs(b.vx) * b.restitution; }
+      else if (b.x > W - b.radius * 0.7) { b.x = W - b.radius * 0.7; b.vx = -Math.abs(b.vx) * b.restitution; }
 
       const speed = Math.hypot(b.vx, b.vy) + Math.abs(b.angVel) * 8;
       if (speed < 0.06 && (!isSpilling || b.y >= floorY - 2.5)) {
-        b.vx = 0;
-        b.vy = 0;
-        b.angVel = 0;
-        b.resting = true;
+        b.vx = 0; b.vy = 0; b.angVel = 0; b.resting = true;
       }
     }
 
-    // Resolve bean-to-bean physical collisions
     this.resolveBeanCollisions();
   }
 
@@ -660,7 +570,6 @@ export class BeanPhysics {
     const W = this.width;
     const H = this.height;
 
-    // 1. Underlying fine granular coffee-powder bed
     if (this.powderPattern) {
       ctx.fillStyle = this.powderPattern;
       ctx.fillRect(0, 0, W, H);
@@ -669,7 +578,6 @@ export class BeanPhysics {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Warm overhead soft studio light across the powder surface
     const light = ctx.createRadialGradient(W * 0.42, H * 0.36, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
     light.addColorStop(0, 'rgba(255, 224, 190, 0.14)');
     light.addColorStop(0.6, 'rgba(40, 20, 10, 0.08)');
@@ -677,21 +585,17 @@ export class BeanPhysics {
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Traced "daily brew" carved into the coffee powder underneath the beans
     ctx.drawImage(this.traceCanvas, 0, 0, W, H);
 
-    // 3. Under-layer resting beans
     for (const ub of this.underBeans) {
       if (ub.clearedAlpha <= 0.02) continue;
       drawRealisticBean(ctx, ub.sprite, ub.x, ub.y, ub.scale, ub.angle, ub.clearedAlpha);
     }
 
-    // 4. Top physical colliding beans
     for (const b of this.beans) {
       drawRealisticBean(ctx, b.sprite, b.x, b.y, b.scale, b.angle, 1);
     }
 
-    // 5. Subtle tactile fingertip shadow / aura while clearing or tracing
     if (this.finger.active) {
       ctx.save();
       const fg = ctx.createRadialGradient(this.finger.x, this.finger.y, 2, this.finger.x, this.finger.y, 30);
@@ -707,20 +611,11 @@ export class BeanPhysics {
   }
 
   loop(now) {
+    if (this.phase === 'done') return;
     this.rafId = requestAnimationFrame((t) => this.loop(t));
     const dt = Math.min(0.045, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    if (!this.isVisible) return;
-
-    if (!this.reducedMotion) {
-      this.update(dt);
-    }
+    this.update(dt);
     this.draw();
-  }
-}
-
-export class CoffeeBeanBackground {
-  constructor(canvas, callbacks) {
-    this.physics = new BeanPhysics(canvas, callbacks);
   }
 }
