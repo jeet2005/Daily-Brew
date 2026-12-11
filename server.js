@@ -4,8 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const { answer } = require('./src/brew-buddy');
+const { createRateLimiter } = require('./src/rate-limit');
 const { searchOrders, getOrders, getTickets, flags } = require('./src/orders');
 const { connectMongo, getMongoState, searchMongoOrders, getMongoTickets, getMongoQueue, closeMongo } = require('./src/mongo');
+
+const checkBuddyRate = createRateLimiter({ maxRequests: 20, windowMs: 60_000 });
 
 const root = path.join(__dirname, 'public');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp' };
@@ -29,6 +32,12 @@ const server = http.createServer(async (req,res) => {
     try{return send(res,200,JSON.parse(fs.readFileSync(path.join(__dirname,url.pathname.slice(1)),'utf8')))}catch{return send(res,500,{error:'Product configuration is unavailable.'})}
   }
   if (req.method === 'POST' && url.pathname === '/api/brew-buddy') {
+    const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local').split(',')[0].trim();
+    const limit = checkBuddyRate(clientIp);
+    if (!limit.allowed) {
+      res.writeHead(429, { 'content-type': 'application/json; charset=utf-8', 'retry-after': String(limit.retryAfterSeconds), 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ error: `Too many Brew Buddy requests. Retry in ${limit.retryAfterSeconds}s.` }));
+    }
     let raw=''; for await (const chunk of req) raw += chunk;
     let body;try{body=JSON.parse(raw)}catch{return send(res,400,{error:'Send valid JSON with a question.'})}
     try{return send(res,200,await answer(body.question||''))}catch(error){console.error(`Brew Buddy provider error: ${error.message}`);return send(res,502,{error:'Brew Buddy could not reach its language model. Check the local Groq configuration and retry.'})}

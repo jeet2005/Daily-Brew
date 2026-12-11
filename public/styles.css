@@ -57,47 +57,57 @@ button, input, textarea { font: inherit; }
 .tactile-logo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font: 600 21px var(--serif);
-  letter-spacing: -0.04em;
-  color: var(--espresso);
+  font: 700 24px var(--display);
+  letter-spacing: -0.055em;
+  color: #432111;
 }
-.tactile-logo b { font-family: var(--display); font-weight: 700; color: var(--brown); }
-.tactile-logo i { font: 500 9px var(--mono); font-style: normal; margin-top: -10px; color: var(--caramel); }
+.tactile-logo b { font-weight: 700; color: #432111; }
 
-.logo-bean-dot {
-  width: 14px;
-  height: 19px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--caramel), var(--espresso));
+.logo-i {
   position: relative;
-  transform: rotate(-18deg);
+  display: inline-block;
 }
-.logo-bean-dot::after {
-  content: "";
+.logo-i-bean {
   position: absolute;
   left: 50%;
-  top: 15%;
-  width: 1.5px;
-  height: 70%;
-  background: #1A0C06;
-  transform: translateX(-50%) rotate(10deg);
+  top: 0.03em;
+  width: 9px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #B86B3D, #432111);
+  transform: translateX(-50%) rotate(18deg);
+  box-shadow: 0 1px 3px rgba(36, 21, 14, 0.25);
+}
+.logo-i-bean::after {
+  content: "";
+  position: absolute;
+  left: 48%;
+  top: 18%;
+  width: 1.4px;
+  height: 64%;
+  background: #24150E;
+  transform: rotate(8deg);
 }
 
 .tactile-nav-links {
   display: flex;
   align-items: center;
-  gap: clamp(18px, 3vw, 38px);
+  gap: clamp(22px, 3vw, 40px);
 }
 .tactile-nav-links a {
-  font: 500 12px var(--mono);
-  letter-spacing: 0.06em;
+  font: 500 11.5px var(--display);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(36, 21, 14, 0.7);
+  color: rgba(67, 33, 17, 0.72);
   padding: 6px 2px;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1.5px solid transparent;
 }
+.tactile-nav-links a.is-active,
 .tactile-nav-links a[aria-current="page"],
+.tactile-nav-links a:hover {
+  color: #432111;
+  border-bottom-color: #432111;
+}
 .tactile-nav-links a:hover {
   color: var(--espresso);
   border-bottom-color: var(--caramel);
@@ -182,9 +192,9 @@ button, input, textarea { font: inherit; }
   min-height: 580px;
   border-radius: 26px;
   overflow: hidden;
-  border: 1.5px solid var(--espresso);
+  border: 1px solid rgba(67, 33, 17, 0.15);
   background: var(--cream);
-  box-shadow: 10px 12px 0 rgba(36, 21, 14, 0.12);
+  box-shadow: 0 22px 50px rgba(67, 33, 17, 0.08);
 }
 
 .order-panel {
@@ -552,10 +562,10 @@ button, input, textarea { font: inherit; }
 }
 
 .buddy-chat {
-  border: 1.5px solid var(--espresso);
+  border: 1px solid rgba(67, 33, 17, 0.15);
   border-radius: 24px;
   background: var(--cream);
-  box-shadow: 10px 12px 0 rgba(36, 21, 14, 0.12);
+  box-shadow: 0 22px 48px rgba(67, 33, 17, 0.08);
   overflow: hidden;
   display: flex;
   flex-direction: column;

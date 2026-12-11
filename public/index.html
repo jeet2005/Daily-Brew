@@ -27,12 +27,11 @@
   <!-- Minimal Tactile Navigation -->
   <header class="tactile-nav" id="top">
     <a class="tactile-logo" id="brandLogo" href="#top" aria-label="Daily Brew home">
-      <span class="logo-bean-dot" aria-hidden="true"></span>
-      daily<b>brew</b><i>®</i>
+      <span class="logo-word">da<span class="logo-i">ı<span class="logo-i-bean" aria-hidden="true"></span></span>ly <b>brew</b></span>
     </a>
 
     <nav class="tactile-nav-links" aria-label="Main navigation">
-      <a href="#top" data-nav-scatter>Home</a>
+      <a href="#home" class="is-active" data-nav-scatter>Home</a>
       <a href="#shop" data-nav-scatter>Menu</a>
       <a href="#offers" data-nav-scatter>Offers</a>
       <a href="#story" data-nav-scatter>About</a>
@@ -40,13 +39,13 @@
     </nav>
 
     <div class="tactile-nav-actions">
-      <button class="tactile-cup-cart" id="bagButton" type="button" aria-label="Open shopping cup cart">
-        <svg class="mini-cup-icon" viewBox="0 0 28 24" aria-hidden="true">
-          <path d="M4 6h15v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7V6z" fill="currentColor"/>
-          <path d="M19 8h2.5a3 3 0 0 1 0 6H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          <ellipse cx="11.5" cy="6" rx="7.5" ry="2.2" fill="#C87D4B"/>
+      <button class="tactile-cup-cart" id="bagButton" type="button" aria-label="Open shopping cart">
+        <svg class="mini-cup-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="20" r="1.5"/>
+          <circle cx="18" cy="20" r="1.5"/>
+          <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/>
         </svg>
-        <span>CUP</span>
+        <span>CART</span>
         <b id="bagCount">0</b>
       </button>
 
@@ -73,25 +72,55 @@
   </div>
 
   <main id="main">
-    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Editorial Hero) -->
+    <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Intentional Editorial Hero) -->
     <section class="home-hero" id="home" aria-labelledby="homeTitle">
+      <!-- Subtle Organic Topographic Paper Curves & Depth -->
+      <svg class="hero-organic-bg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M-40,180 C180,220 260,60 220,-40 L-40,-40 Z" fill="#EFE2CE" opacity="0.55"/>
+        <path d="M980,-40 C990,140 1160,260 1480,220 L1480,-40 Z" fill="#EADAC2" opacity="0.65"/>
+        <path d="M920,840 C1020,660 1240,620 1480,520 L1480,840 Z" fill="#EADAC2" opacity="0.68"/>
+        <path d="M-40,210 C280,100 540,150 760,310 C980,470 1180,220 1480,280" fill="none" stroke="#C8A98B" stroke-width="1.1" opacity="0.42"/>
+        <path d="M-20,640 C340,700 660,560 980,710 C1160,790 1320,760 1460,690" fill="none" stroke="#C8A98B" stroke-width="1" opacity="0.34"/>
+      </svg>
+
+      <!-- Out-of-focus foreground corner beans for tactile depth -->
+      <div class="hero-depth-beans" id="heroDepthBeans" aria-hidden="true"></div>
+
       <div class="section-shell home-hero-grid">
-        <div class="home-cup-stage" aria-label="A giant coffee cup made of roasted coffee beans with espresso crema and rising aroma">
+        <div class="home-cup-stage" aria-label="A giant coffee cup made of roasted coffee beans with espresso crema and rising steam">
           <canvas id="homeCupCanvas" class="home-cup-canvas" aria-hidden="true"></canvas>
         </div>
 
         <div class="home-hero-copy">
-          <span class="tactile-kicker"><i class="lime-dot"></i> SLOW-STEEPED COLD BREW</span>
-          <h1 id="homeTitle">A GOOD DAY<br>STARTS <em>SOMEWHERE.</em></h1>
+          <div class="kicker-row">
+            <span class="tactile-kicker"><i class="lime-dot"></i> SLOW-STEEPED COLD BREW</span>
+            <span class="kicker-rule" aria-hidden="true"></span>
+          </div>
+          <h1 id="homeTitle">A GOOD DAY<br>STARTS<br><em>SOMEWHERE.</em></h1>
           <p>A little coffee. A little chaos. A lot of happiness.</p>
           <div class="cup-reveal-actions">
-            <a class="tactile-btn tactile-btn--espresso" href="#shop" data-nav-scatter>
-              EXPLORE THE MENU <span>↓</span>
+            <a class="hero-pill-primary" href="#shop" data-nav-scatter>
+              EXPLORE THE MENU <span aria-hidden="true">→</span>
             </a>
-            <button type="button" class="replay-btn" id="replayIntroBtn">↻ Replay intro</button>
+            <button type="button" class="hero-pill-secondary" id="replayIntroBtn">
+              <span class="play-badge" aria-hidden="true">▶</span> Replay Intro
+            </button>
           </div>
-          <span class="cup-hint">MOVE POINTER ACROSS CUP · CLICK BEANS TO SCATTER</span>
+          <div class="cup-hint-row">
+            <span class="hint-sep" aria-hidden="true"></span>
+            <svg class="mouse-icon" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <rect x="3" y="2" width="12" height="20" rx="6"/>
+              <line x1="9" y1="6" x2="9" y2="10"/>
+            </svg>
+            <span class="cup-hint">MOVE POINTER ACROSS CUP · CLICK BEANS TO SCATTER</span>
+          </div>
         </div>
+      </div>
+
+      <!-- Bottom-left brand mood stamp -->
+      <div class="hero-mood-stamp" aria-hidden="true">
+        <span class="stamp-circle">✦</span>
+        <span>Good Coffee.<br>Good Mood.</span>
       </div>
 
       <!-- Espresso Split Transition into Menu -->
@@ -351,6 +380,19 @@
   </dialog>
 
   <div id="toast" class="tactile-toast" role="status" aria-live="polite"></div>
+
+  <!-- Bottom-right Floating Brew Buddy Helper -->
+  <button class="floating-buddy-widget" id="floatingBuddyBtn" type="button" aria-label="Chat with Brew Buddy">
+    <span class="floating-buddy-bubble">Need help?<br>I’m here! ✦</span>
+    <svg class="floating-buddy-mini" viewBox="0 0 64 70" aria-hidden="true">
+      <path d="M12 38 Q4 32 7 25" fill="none" stroke="#432111" stroke-width="3" stroke-linecap="round"/>
+      <path d="M52 38 Q60 32 57 25" fill="none" stroke="#432111" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 14 C46 14, 52 28, 50 42 C48 56, 41 63, 32 63 C23 63, 16 56, 14 42 C12 28, 18 14, 32 14 Z" fill="#6E3F28" stroke="#3B1C0E" stroke-width="2"/>
+      <circle cx="26" cy="36" r="2.6" fill="#24150E"/>
+      <circle cx="38" cy="36" r="2.6" fill="#24150E"/>
+      <path d="M27 44 Q32 49 37 44" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+  </button>
 
   <script src="/vendor/gsap.min.js"></script>
   <script src="/vendor/ScrollTrigger.min.js"></script>

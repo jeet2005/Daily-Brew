@@ -9,6 +9,7 @@
     "generate-orders": "node scripts/generate-orders.js",
     "seed": "node scripts/seed-mongo.js",
     "compare": "node eval/compare.js",
+    "ablation": "node eval/ablation.js",
     "bench:mongo": "node scripts/bench-mongo.js",
     "cf:dev": "wrangler dev",
     "cf:check": "wrangler deploy --dry-run",

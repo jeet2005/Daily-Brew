@@ -80,13 +80,44 @@ new CoffeeMascot({
   particles
 });
 
-// 7. Populate Final Section with Realistic Procedural Bean Cutouts
+// 7. Populate Hero Depth Beans & Final Section with Realistic Procedural Bean Cutouts
+const beanUrls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
+const depthBeansWrap = document.getElementById('heroDepthBeans');
+if (depthBeansWrap) {
+  depthBeansWrap.innerHTML = [
+    `<img class="depth-bean db-tr" src="${beanUrls[0]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-br" src="${beanUrls[2]}" alt="" aria-hidden="true">`,
+    `<img class="depth-bean db-bl" src="${beanUrls[4]}" alt="" aria-hidden="true">`
+  ].join('');
+}
+
 const finalBeansWrap = document.getElementById('finalScatteredBeans');
 if (finalBeansWrap) {
-  const urls = createRealisticBeanCollection(6).map(s => s.canvas.toDataURL());
-  finalBeansWrap.innerHTML = urls
+  finalBeansWrap.innerHTML = beanUrls
     .map((src, i) => `<img class="scatter-bean-img sb-${i + 1}" src="${src}" alt="" aria-hidden="true">`)
     .join('');
+}
+
+// Sticky nav frosted backdrop after scrolling past top + Floating Brew Buddy button
+const navEl = document.querySelector('.tactile-nav');
+window.addEventListener('scroll', () => {
+  navEl?.classList.toggle('is-scrolled', window.scrollY > 28);
+}, { passive: true });
+
+const floatingBuddyBtn = document.getElementById('floatingBuddyBtn');
+floatingBuddyBtn?.addEventListener('click', () => {
+  const buddy = document.getElementById('buddy');
+  buddy?.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  setTimeout(() => document.getElementById('buddyQuestion')?.focus({ preventScroll: true }), 450);
+});
+if (floatingBuddyBtn && 'IntersectionObserver' in window) {
+  const buddySec = document.getElementById('buddy');
+  if (buddySec) {
+    new IntersectionObserver(
+      entries => floatingBuddyBtn.classList.toggle('is-hidden', entries[0]?.isIntersecting),
+      { threshold: 0.2 }
+    ).observe(buddySec);
+  }
 }
 
 // 8. Hook Every-Click Coffee Physics System to Logo, Nav, Cart & Dialogs

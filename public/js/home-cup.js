@@ -2,25 +2,25 @@ import { createRealisticBeanCollection, drawRealisticBean } from './bean-sprites
 
 const rng = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-// 400x400 design space from the Bean Cup layout
 const CX = 200;
-const TOP = 150;
+const TOP = 148;
 const BOT = 318;
-const hw = y => 105 - 30 * ((y - TOP) / (BOT - TOP)) ** 2;
+const hw = y => 108 - 34 * ((y - TOP) / (BOT - TOP)) ** 2;
 const body = (x, y) => y >= TOP && y <= BOT && Math.abs(x - CX) < hw(y);
-const SAU = { cx: CX, cy: 332, rx: 178, ry: 30 };
 
 function design() {
   const out = [];
   const rand = rng(42);
-  const BL = 20;
-  const BW = 15;
+  const BL = 19;
+  const BW = 14;
   const roast = () => {
     const r = rand();
     return r < 0.45 ? 'dark' : r < 0.9 ? 'med' : 'light';
   };
-  const add = (x, y, a, layer, sc = 1) => out.push({ dx: x, dy: y, ta: a, layer, roast: roast(), sc });
-  const along = (fn, t0, t1, gap, layer, perp = 0, sc = 1, jit = 0.25) => {
+  const add = (x, y, a, layer, sc = 1, floatAmp = 0) =>
+    out.push({ dx: x, dy: y, ta: a, layer, roast: roast(), sc, floatAmp, phase: rand() * 6.28 });
+
+  const along = (fn, t0, t1, gap, layer, perp = 0, sc = 1, jit = 0.28) => {
     let last = null;
     const n = 1500;
     for (let i = 0; i <= n; i++) {
@@ -29,8 +29,8 @@ function design() {
       if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= gap) {
         const q = fn(t + (t1 - t0) / n);
         add(
-          p[0] + (rand() - 0.5) * 2,
-          p[1] + (rand() - 0.5) * 2,
+          p[0] + (rand() - 0.5) * 2.5,
+          p[1] + (rand() - 0.5) * 2.5,
           Math.atan2(q[1] - p[1], q[0] - p[0]) + perp + (rand() - 0.5) * jit,
           layer,
           sc
@@ -40,44 +40,63 @@ function design() {
     }
   };
 
-  // Saucer: two loose rows of beans along the front edge
-  along(t => [SAU.cx + SAU.rx * Math.cos(t), SAU.cy + SAU.ry * Math.sin(t)], -0.1, Math.PI + 0.1, BW + 3, 0, 0, 0.95, 0.6);
-  along(t => [SAU.cx + (SAU.rx - 26) * Math.cos(t), SAU.cy + 4 + (SAU.ry - 12) * Math.sin(t)], 0.05, Math.PI - 0.05, BW + 4, 0, 0, 0.95, 0.8);
-  for (let i = out.length - 1; i >= 0; i--) {
-    if (body(out[i].dx, out[i].dy - 6)) out.splice(i, 1);
-  }
+  // Sculpted double-row handle loop on right
+  along(t => [302 + 42 * Math.cos(t), 228 + 47 * Math.sin(t)], -1.7, 1.7, BL * 0.72, 1, 0, 0.92, 0.25);
+  along(t => [302 + 53 * Math.cos(t), 228 + 57 * Math.sin(t)], -1.25, 1.25, BL * 0.82, 1, 0, 0.78, 0.32);
 
-  // Handle: a chain of beans
-  along(t => [300 + 40 * Math.cos(t), 228 + 46 * Math.sin(t)], -1.75, 1.75, BL * 0.82, 1, 0, 0.95, 0.2);
-  along(t => [300 + 52 * Math.cos(t), 228 + 58 * Math.sin(t)], -1.2, 1.2, BL * 0.9, 1, 0, 0.8, 0.3);
-
-  // Body: loose random pile + tangent beans on the outline
+  // Densely packed organic cup body (overlapping tactile beans)
   const pts = [];
-  for (let k = 0; k < 6000; k++) {
-    const x = CX - 110 + rand() * 220;
-    const y = TOP + 30 + rand() * (BOT - TOP - 28);
-    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 9 || y > BOT - 6) continue;
-    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 13.8)) continue;
+  for (let k = 0; k < 7500; k++) {
+    const x = CX - 112 + rand() * 224;
+    const y = TOP + 24 + rand() * (BOT - TOP - 24);
+    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 6 || y > BOT - 4) continue;
+    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 12.2)) continue;
     pts.push([x, y]);
   }
-  pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2));
-  along(t => [CX - hw(t) + 3, t], TOP + 36, BOT - 4, BL * 0.85, 3, 0, 1, 0.35);
-  along(t => [CX + hw(t) - 3, t], TOP + 36, BOT - 4, BL * 0.85, 3, 0, 1, 0.35);
-  along(t => [t, BOT - 3], CX - hw(BOT) + 16, CX + hw(BOT) - 16, BL * 0.85, 3, 0, 1, 0.35);
+  pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2, 0.94 + rand() * 0.16));
 
-  // Rim: a ring of beans standing across the edge (nothing inside)
-  along(t => [CX + 108 * Math.cos(t), TOP + 34 * Math.sin(t)], Math.PI, Math.PI * 2, BW * 0.95, 1.5, Math.PI / 2, 0.95, 0.3);
-  along(t => [CX + 108 * Math.cos(t), TOP + 34 * Math.sin(t)], 0, Math.PI, BW * 0.95, 4, Math.PI / 2, 0.95, 0.3);
+  // Cup contour edge beans for crisp organic silhouette
+  along(t => [CX - hw(t) + 3, t], TOP + 30, BOT - 4, BL * 0.78, 3, 0, 0.98, 0.35);
+  along(t => [CX + hw(t) - 3, t], TOP + 30, BOT - 4, BL * 0.78, 3, 0, 0.98, 0.35);
+  along(t => [t, BOT - 3], CX - hw(BOT) + 14, CX + hw(BOT) - 14, BL * 0.78, 3, 0, 0.96, 0.35);
 
-  // Stray beans on the table
-  [[40, 368, 0.4], [352, 360, 2.1], [300, 384, 1.2], [110, 386, 2.7]].forEach(([x, y, a]) => add(x, y, a, 0, 0.95));
+  // Top rim ring of beans wrapping the visible espresso crema
+  along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], Math.PI, Math.PI * 2, BW * 0.92, 1.5, Math.PI / 2, 0.95, 0.32);
+  along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], 0, Math.PI, BW * 0.92, 4, Math.PI / 2, 0.96, 0.32);
+
+  // Scattered beans resting on the tabletop around the cup base
+  const resting = [
+    [62, 314, 0.3, 0.85], [96, 330, 1.9, 0.92], [134, 344, 0.7, 0.82],
+    [164, 336, 2.5, 0.9], [238, 342, 1.1, 0.88], [282, 334, 2.1, 0.94],
+    [320, 326, 0.5, 0.86], [352, 340, 1.5, 0.82], [248, 366, 0.9, 1.05],
+    [42, 348, 1.8, 0.78]
+  ];
+  for (const [rx, ry, ra, rs] of resting) {
+    add(rx, ry, ra, 0.4, rs, 0);
+  }
+
+  // Gently floating mid-air beans around the cup (matches reference depth & energy)
+  const floating = [
+    [22, 92, 0.5, 0.95, 5],
+    [82, 100, -0.4, 0.88, 6],
+    [36, 206, 0.9, 0.98, 5],
+    [48, 250, -0.7, 0.9, 4],
+    [244, 108, 0.6, 0.82, 6],
+    [318, 92, -0.5, 1.02, 5],
+    [372, 266, 0.7, 1.06, 6]
+  ];
+  for (const [fx, fy, fa, fs, amp] of floating) {
+    add(fx, fy, fa, 4.2, fs, amp);
+  }
+
   return out;
 }
 
 /**
- * Home Page Bean Cup using our realistic matte roasted coffee-bean assets
- * with the exact Bean Cup composition, falling-in + spring physics, pointer push,
- * and click-to-scatter-and-return animation.
+ * Intentional Home Page Bean Cup:
+ * Built from our 14 realistic matte beans with grounded tabletop shadow,
+ * warm espresso crema top, layered soft steam ribbons, floating ambient beans,
+ * fall-in spring physics, pointer push, and click-to-scatter interaction.
  */
 export class HomeBeanCup {
   constructor(canvas) {
@@ -86,7 +105,6 @@ export class HomeBeanCup {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.sprites = createRealisticBeanCollection(14);
 
-    // Group our 14 realistic beans roughly by roast shade so roast distribution matches design()
     this.roastGroups = {
       dark: [this.sprites[3], this.sprites[5], this.sprites[9], this.sprites[12]],
       med: [this.sprites[0], this.sprites[1], this.sprites[2], this.sprites[6], this.sprites[7], this.sprites[8], this.sprites[13]],
@@ -122,13 +140,8 @@ export class HomeBeanCup {
       this.ptr.y = y;
     };
 
-    this.cv.addEventListener('pointermove', (e) => {
-      pos(e);
-      this.ptr.on = true;
-    });
-    this.cv.addEventListener('pointerleave', () => {
-      this.ptr.on = false;
-    });
+    this.cv.addEventListener('pointermove', (e) => { pos(e); this.ptr.on = true; });
+    this.cv.addEventListener('pointerleave', () => { this.ptr.on = false; });
     this.cv.addEventListener('pointerdown', (e) => {
       if (this.reducedMotion) return;
       pos(e);
@@ -143,7 +156,7 @@ export class HomeBeanCup {
           b.vx += (dx / (d || 1)) * f;
           b.vy += (dy / (d || 1)) * f - 250 * this.S;
           b.w = (Math.random() - 0.5) * 28;
-          b.free = 0.6 + Math.random() * 0.7;
+          b.free = 0.55 + Math.random() * 0.65;
         }
       }
     });
@@ -167,9 +180,9 @@ export class HomeBeanCup {
     this.cv.width = this.W * this.DPR;
     this.cv.height = this.H * this.DPR;
 
-    this.S = Math.min(this.W / 420, this.H / 400) * 0.95;
-    this.OX = this.W / 2 - 210 * this.S;
-    this.OY = this.H / 2 - 205 * this.S;
+    this.S = Math.min(this.W / 420, this.H / 400) * 0.98;
+    this.OX = this.W / 2 - 208 * this.S;
+    this.OY = this.H / 2 - 200 * this.S;
     this.L = 21 * this.S;
 
     for (const b of this.beans) {
@@ -202,7 +215,7 @@ export class HomeBeanCup {
         a: this.reducedMotion ? p.ta : Math.random() * 6.28,
         w: this.reducedMotion ? 0 : (Math.random() - 0.5) * 12,
         sprite,
-        free: this.reducedMotion ? 0 : 0.3 + p.layer * 0.15 + Math.random() * 0.7
+        free: this.reducedMotion ? 0 : 0.25 + p.layer * 0.12 + Math.random() * 0.6
       };
     });
     this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? Math.random() - 0.5 : a.dy - b.dy));
@@ -213,9 +226,6 @@ export class HomeBeanCup {
     }
   }
 
-  /**
-   * Re-runs the falling-in and spring-settling sequence (called when Intro finishes).
-   */
   triggerFallIn() {
     if (this.reducedMotion) return;
     for (const b of this.beans) {
@@ -225,38 +235,84 @@ export class HomeBeanCup {
       b.vy = 0;
       b.a = Math.random() * 6.28;
       b.w = (Math.random() - 0.5) * 12;
-      b.free = 0.2 + b.layer * 0.14 + Math.random() * 0.65;
+      b.free = 0.18 + b.layer * 0.12 + Math.random() * 0.58;
     }
   }
 
-  drawScene(t) {
+  drawTabletopAndCrema(t) {
     const ctx = this.ctx;
     const { DPR, S, OX, OY } = this;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // Faint saucer line
-    ctx.strokeStyle = 'rgba(190, 165, 140, 0.38)';
-    ctx.lineWidth = 2 * S;
+    // 1. Soft grounded tabletop shadow beneath the cup base
+    const baseShadow = ctx.createRadialGradient(
+      OX + 206 * S, OY + 324 * S, 10 * S,
+      OX + 206 * S, OY + 324 * S, 130 * S
+    );
+    baseShadow.addColorStop(0, 'rgba(54, 27, 15, 0.36)');
+    baseShadow.addColorStop(0.5, 'rgba(84, 46, 26, 0.16)');
+    baseShadow.addColorStop(1, 'rgba(84, 46, 26, 0)');
+    ctx.fillStyle = baseShadow;
     ctx.beginPath();
-    ctx.ellipse(OX + SAU.cx * S, OY + (SAU.cy - 4) * S, (SAU.rx + 6) * S, (SAU.ry - 6) * S, 0, -0.12, Math.PI + 0.12);
-    ctx.stroke();
+    ctx.ellipse(OX + 206 * S, OY + 324 * S, 132 * S, 28 * S, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 3 gentle animated steam wisps
+    // 2. Soft layered caramel steam ribbons rising from the cup
+    ctx.save();
     ctx.lineCap = 'round';
-    [[168, 0], [200, 2], [232, 4]].forEach(([x0, ph], i) => {
-      ctx.strokeStyle = `rgba(175, 150, 125, ${0.22 + 0.1 * Math.sin(t * 1.2 + i * 2)})`;
-      ctx.lineWidth = 2.2 * S;
+    const ribbons = [
+      { x0: 184, w: 14, ph: 0.2, alpha: 0.16 },
+      { x0: 204, w: 20, ph: 2.0, alpha: 0.2 },
+      { x0: 222, w: 12, ph: 4.1, alpha: 0.14 }
+    ];
+    for (const rb of ribbons) {
       ctx.beginPath();
-      for (let y = 118; y >= 20; y -= 3) {
-        const x = x0 + 9 * Math.sin(y / 18 + ph + t * 1.5) * (1 - (y - 20) / 140);
-        if (y === 118) ctx.moveTo(OX + x * S, OY + y * S);
+      for (let y = 136; y >= 16; y -= 4) {
+        const prog = (136 - y) / 120;
+        const x = rb.x0 + Math.sin(y / 22 + rb.ph + t * 1.45) * (8 + prog * 14);
+        if (y === 136) ctx.moveTo(OX + x * S, OY + y * S);
         else ctx.lineTo(OX + x * S, OY + y * S);
       }
+      const sg = ctx.createLinearGradient(0, OY + 136 * S, 0, OY + 16 * S);
+      sg.addColorStop(0, `rgba(182, 132, 92, ${rb.alpha})`);
+      sg.addColorStop(0.6, `rgba(198, 154, 118, ${rb.alpha * 0.7})`);
+      sg.addColorStop(1, 'rgba(198, 154, 118, 0)');
+      ctx.strokeStyle = sg;
+      ctx.lineWidth = rb.w * S;
       ctx.stroke();
-    });
+    }
+    ctx.restore();
   }
 
-  step(dt) {
+  drawEspressoSurface(t) {
+    const ctx = this.ctx;
+    const { DPR, S, OX, OY } = this;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    ctx.save();
+    ctx.translate(OX + CX * S, OY + TOP * S);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 102 * S, 24 * S, 0, 0, Math.PI * 2);
+    const cg = ctx.createRadialGradient(-16 * S, -4 * S, 4 * S, 0, 0, 104 * S);
+    cg.addColorStop(0, '#E2A466');
+    cg.addColorStop(0.45, '#A65B2E');
+    cg.addColorStop(0.85, '#4A2212');
+    cg.addColorStop(1, '#261008');
+    ctx.fillStyle = cg;
+    ctx.fill();
+
+    // Subtle crema swirl ripple
+    ctx.clip();
+    const rip = Math.sin(t * 2) * 2.5 * S;
+    ctx.strokeStyle = 'rgba(255, 232, 200, 0.34)';
+    ctx.lineWidth = 2 * S;
+    ctx.beginPath();
+    ctx.ellipse(-8 * S + rip, 0, 62 * S, 12 * S, -0.05, 0.2, Math.PI * 1.4);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  step(dt, nowSec) {
     const { S, W, H, ptr } = this;
     const g = 1600 * S;
     const K = 85;
@@ -265,13 +321,17 @@ export class HomeBeanCup {
     const floor = H - 8 * S;
 
     for (const b of this.beans) {
+      const floatY = b.floatAmp ? Math.sin(nowSec * 1.7 + b.phase) * b.floatAmp * S : 0;
+      const targetX = b.tx;
+      const targetY = b.ty + floatY;
+
       if (b.free > 0) {
         b.free -= dt;
         b.vy += g * dt;
         b.a += b.w * dt;
       } else {
-        b.vx += ((b.tx - b.x) * K - b.vx * C) * dt;
-        b.vy += ((b.ty - b.y) * K - b.vy * C) * dt;
+        b.vx += ((targetX - b.x) * K - b.vx * C) * dt;
+        b.vy += ((targetY - b.y) * K - b.vy * C) * dt;
         let d = (b.ta - b.a) % (Math.PI * 2);
         if (d > Math.PI) d -= Math.PI * 2;
         if (d < -Math.PI) d += Math.PI * 2;
@@ -308,13 +368,23 @@ export class HomeBeanCup {
 
   drawFrame() {
     const ctx = this.ctx;
+    const t = performance.now() / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-    this.drawScene(performance.now() / 1000);
 
-    // Draw using our realistic matte beans (vertical sprite aligned by +PI/2 to horizontal ta)
+    this.drawTabletopAndCrema(t);
+
     const baseScale = this.L / 68;
-    for (const b of this.beans) {
+    const backBeans = this.beans.filter(b => b.layer <= 1.6);
+    for (const b of backBeans) {
+      drawRealisticBean(ctx, b.sprite, b.x, b.y, baseScale * b.sc, b.a + Math.PI / 2, 1);
+    }
+
+    // Espresso crema nested cleanly between back rim and front rim beans
+    this.drawEspressoSurface(t);
+
+    const frontBeans = this.beans.filter(b => b.layer > 1.6);
+    for (const b of frontBeans) {
       drawRealisticBean(ctx, b.sprite, b.x, b.y, baseScale * b.sc, b.a + Math.PI / 2, 1);
     }
   }
@@ -322,7 +392,8 @@ export class HomeBeanCup {
   loop() {
     this.rafId = requestAnimationFrame(() => this.loop());
     if (!this.isVisible) return;
-    for (let i = 0; i < 3; i++) this.step(1 / 180);
+    const nowSec = performance.now() / 1000;
+    for (let i = 0; i < 3; i++) this.step(1 / 180, nowSec);
     this.ptr.vx *= 0.8;
     this.ptr.vy *= 0.8;
     this.drawFrame();

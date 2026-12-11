@@ -2,10 +2,13 @@ import { MongoClient } from 'mongodb';
 import orderLogic from './order-logic.js';
 import brewBuddyModule from './brew-buddy.js';
 import groq from './groq.js';
+import rateLimit from './rate-limit.js';
 
 const { classifyLookup, normalizePhone, flags, suggest } = orderLogic;
 const { answer } = brewBuddyModule;
 const { callGroq } = groq;
+const { createRateLimiter } = rateLimit;
+const checkBuddyRate = createRateLimiter({ maxRequests: 20, windowMs: 60_000 });
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
 function json(body, status = 200) {
@@ -101,6 +104,14 @@ async function listTickets(env) {
 }
 
 async function handleBrewBuddy(request, env) {
+  const clientIp = String(request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'worker-client').split(',')[0].trim();
+  const limit = checkBuddyRate(clientIp);
+  if (!limit.allowed) {
+    return new Response(
+      JSON.stringify({ error: `Too many Brew Buddy requests. Retry in ${limit.retryAfterSeconds}s.` }),
+      { status: 429, headers: { ...JSON_HEADERS, 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
   let body;
   try { body = await request.json(); }
   catch { return json({ error: 'Send valid JSON with a question.' }, 400); }
