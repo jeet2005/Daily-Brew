@@ -2,22 +2,68 @@ import { createRealisticBeanCollection, drawRealisticBean } from './bean-sprites
 
 const rng = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-// Sculptural flared tulip-cup silhouette centered around X=204, Y=136..316
-const CX = 204;
-const TOP = 136;
-const BOT = 316;
+// Iconic flared coffee-cup silhouette with generous room on the right for a crisp protruding handle
+const CX = 186;
+const TOP = 128;
+const BOT = 312;
 const hw = y => {
   const t = Math.max(0, Math.min(1, (y - TOP) / (BOT - TOP)));
-  // Graceful flared lip narrowing smoothly into a pedestal foot
-  return 112 - 52 * Math.pow(t, 1.55) + 8 * Math.sin(t * Math.PI);
+  // Graceful rounded coffee mug profile: wide lip tapering gently into a curved mug base
+  return 98 - 38 * Math.pow(t, 1.75);
 };
 const body = (x, y) => y >= TOP && y <= BOT && Math.abs(x - CX) <= hw(y);
 
 /**
- * Generates an editorial, art-directed coffee bean mosaic cup:
- * - Fewer, significantly larger beans with wide organic scale variation (0.78x to 1.82x)
- * - Clean breathing room so every roasted bean silhouette reads like tactile mosaic art
- * - Graceful flared tulip cup bowl + sweeping single-arc ear handle + open rim (no fill inside)
+ * Draws the subtle warm sculpted parchment cup silhouette behind the mosaic beans
+ * (never fills inside the top rim; purely gives dimensional mug shape + clear C-handle contour).
+ */
+function traceMugShape(ctx, ox, oy, s) {
+  const px = x => ox + x * s;
+  const py = y => oy + y * s;
+
+  ctx.save();
+  // Soft subtle mug wall shadow tint so spaces between big varied beans clearly read as a cup body
+  ctx.beginPath();
+  ctx.moveTo(px(CX - hw(TOP)), py(TOP));
+  ctx.quadraticCurveTo(px(CX - hw(TOP) + 4), py(BOT - 12), px(CX - hw(BOT)), py(BOT));
+  ctx.quadraticCurveTo(px(CX), py(BOT + 12), px(CX + hw(BOT)), py(BOT));
+  ctx.quadraticCurveTo(px(CX + hw(TOP) - 4), py(BOT - 12), px(CX + hw(TOP)), py(TOP));
+  // Front rim curve (subtle bottom lip of the top opening)
+  ctx.ellipse(px(CX), py(TOP), hw(TOP) * s, 24 * s, 0, 0, Math.PI, false);
+  ctx.closePath();
+
+  const bodyGrad = ctx.createLinearGradient(px(CX - 98), py(TOP), px(CX + 98), py(BOT));
+  bodyGrad.addColorStop(0, 'rgba(218, 194, 164, 0.34)');
+  bodyGrad.addColorStop(0.55, 'rgba(196, 166, 130, 0.24)');
+  bodyGrad.addColorStop(1, 'rgba(154, 114, 78, 0.30)');
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.2, 2.2 * s);
+  ctx.strokeStyle = 'rgba(128, 78, 44, 0.24)';
+  ctx.stroke();
+
+  // Subtle rim ring outline around the open top oval
+  ctx.beginPath();
+  ctx.ellipse(px(CX), py(TOP), hw(TOP) * s, 24 * s, 0, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(1.2, 2 * s);
+  ctx.strokeStyle = 'rgba(128, 78, 44, 0.24)';
+  ctx.stroke();
+
+  // Delicate C-handle silhouette arc clearly protruding on the right
+  ctx.beginPath();
+  ctx.ellipse(px(CX + 86), py(212), 48 * s, 46 * s, 0, -1.2, 1.25);
+  ctx.lineWidth = Math.max(8, 15 * s);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(202, 174, 140, 0.28)';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Generates an unmistakable coffee-cup bean mosaic:
+ * - Fewer, larger, varied-size sculpted beans (0.88x to 1.62x)
+ * - Clean C-shaped protruding ear handle with visible open center so it clearly reads as a cup
+ * - Crisp open rim oval & curved mug bottom (no dark espresso circle, no tiny dirt specks)
  */
 function design() {
   const out = [];
@@ -26,7 +72,7 @@ function design() {
   const roast = (x = CX, layer = 2) => {
     const r = rand();
     const leftHighlight = x < CX - 18 ? 0.16 : 0;
-    const rightShadow = x > CX + 30 || layer === 1.5 ? 0.16 : 0;
+    const rightShadow = x > CX + 28 || layer === 1.5 ? 0.16 : 0;
     const darkCutoff = Math.max(0.1, Math.min(0.45, 0.24 - leftHighlight + rightShadow));
     const medCutoff = Math.max(darkCutoff + 0.34, Math.min(0.88, 0.76 - leftHighlight * 0.5));
     return r < darkCutoff ? 'dark' : r < medCutoff ? 'med' : 'light';
@@ -35,7 +81,7 @@ function design() {
   const add = (x, y, a, layer, sc = 1, floatAmp = 0) =>
     out.push({ dx: x, dy: y, ta: a, layer, roast: roast(x, layer), sc, floatAmp, phase: rand() * 6.28 });
 
-  const along = (fn, t0, t1, gap, layer, perp = 0, scRange = [1, 1.2], jit = 0.24) => {
+  const along = (fn, t0, t1, gap, layer, perp = 0, scRange = [1, 1.2], jit = 0.18) => {
     let last = null;
     const n = 1200;
     for (let i = 0; i <= n; i++) {
@@ -45,8 +91,8 @@ function design() {
         const q = fn(t + (t1 - t0) / n);
         const sc = scRange[0] + rand() * (scRange[1] - scRange[0]);
         add(
-          p[0] + (rand() - 0.5) * 3,
-          p[1] + (rand() - 0.5) * 3,
+          p[0] + (rand() - 0.5) * 1.8,
+          p[1] + (rand() - 0.5) * 1.8,
           Math.atan2(q[1] - p[1], q[0] - p[0]) + perp + (rand() - 0.5) * jit,
           layer,
           sc
@@ -56,88 +102,83 @@ function design() {
     }
   };
 
-  // 1. Minimalist sweeping single-arc ear handle on the right (alternating bold scales)
+  // 1. Distinct protruding C-shaped mug handle cleanly outside the right wall
   along(
-    t => [302 + 46 * Math.cos(t), 220 + 50 * Math.sin(t)],
-    -1.22,
-    1.32,
-    27,
+    t => [CX + 86 + 48 * Math.cos(t), 212 + 46 * Math.sin(t)],
+    -1.15,
+    1.22,
+    22,
     1,
     0,
-    [0.95, 1.38],
-    0.26
+    [0.92, 1.24],
+    0.16
   );
 
-  // 2. Open sculpted rim ellipse (bold varied crown beans, NO brown fill circle inside)
+  // 2. Crisp open rim ellipse (readable top opening of the cup, NO brown circle fill inside)
   along(
-    t => [CX + 110 * Math.cos(t), TOP + 27 * Math.sin(t)],
-    Math.PI + 0.08,
-    Math.PI * 2 - 0.08,
-    25,
+    t => [CX + 98 * Math.cos(t), TOP + 24 * Math.sin(t)],
+    Math.PI + 0.06,
+    Math.PI * 2 - 0.06,
+    21,
     1.5,
     Math.PI / 2,
-    [0.96, 1.28],
-    0.28
+    [0.92, 1.16],
+    0.14
   );
   along(
-    t => [CX + 110 * Math.cos(t), TOP + 27 * Math.sin(t)],
-    0.08,
-    Math.PI - 0.08,
-    24,
+    t => [CX + 98 * Math.cos(t), TOP + 24 * Math.sin(t)],
+    0.06,
+    Math.PI - 0.06,
+    20,
     4,
     Math.PI / 2,
-    [1.06, 1.44],
-    0.28
+    [0.98, 1.26],
+    0.14
   );
 
-  // 3. Sculpted cup edge contours (sides + curved pedestal foot ring)
-  along(t => [CX - hw(t) + 5, t], TOP + 36, BOT - 10, 26, 3, 0, [1.0, 1.38], 0.3);
-  along(t => [CX + hw(t) - 5, t], TOP + 36, BOT - 10, 26, 3, 0, [1.0, 1.38], 0.3);
-  along(t => [t, BOT - 4], CX - hw(BOT) + 10, CX + hw(BOT) - 10, 24, 3, 0, [0.92, 1.32], 0.28);
+  // 3. Clean outer mug wall contours + curved base foot
+  along(t => [CX - hw(t) + 3, t], TOP + 26, BOT - 10, 22, 3, 0, [0.96, 1.24], 0.16);
+  along(t => [CX + hw(t) - 3, t], TOP + 26, BOT - 10, 22, 3, 0, [0.96, 1.24], 0.16);
+  along(t => [t, BOT - 2 + 5 * Math.cos(((t - CX) / hw(BOT)) * 1.1)], CX - hw(BOT) + 12, CX + hw(BOT) - 12, 21, 3, 0, [0.94, 1.22], 0.16);
 
-  // 4. Focal hero centerpiece beans & organic variable-radius Poisson mosaic interior
+  // 4. Focal large centerpiece beans + curated varied-size mosaic inside mug walls
   const interior = [
-    { x: CX - 26, y: 214, r: 22, sc: 1.78, a: -0.42 },
-    { x: CX + 28, y: 226, r: 21, sc: 1.68, a: 0.68 },
-    { x: CX - 4, y: 266, r: 19, sc: 1.54, a: 1.15 },
-    { x: CX - 56, y: 186, r: 18, sc: 1.46, a: 0.32 },
-    { x: CX + 58, y: 184, r: 17, sc: 1.36, a: -0.78 }
+    { x: CX - 26, y: 204, r: 21, sc: 1.62, a: -0.38 },
+    { x: CX + 24, y: 214, r: 20, sc: 1.54, a: 0.65 },
+    { x: CX - 4, y: 256, r: 19, sc: 1.44, a: 1.1 },
+    { x: CX - 52, y: 180, r: 17, sc: 1.32, a: 0.28 },
+    { x: CX + 50, y: 180, r: 16, sc: 1.24, a: -0.72 }
   ];
   for (const h of interior) {
     add(h.x, h.y, h.a, 2, h.sc, 0);
   }
 
-  for (let k = 0; k < 2800; k++) {
-    const x = CX - 104 + rand() * 208;
-    const y = TOP + 30 + rand() * (BOT - TOP - 44);
-    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 12 || y > BOT - 12) continue;
-    const sc = 0.82 + rand() * 0.68;
-    const radius = 12.5 * sc;
-    if (interior.some(p => Math.hypot(p.x - x, p.y - y) < (p.r + radius) * 0.88)) continue;
+  for (let k = 0; k < 2600; k++) {
+    const x = CX - 92 + rand() * 184;
+    const y = TOP + 28 + rand() * (BOT - TOP - 40);
+    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 14 || y > BOT - 14) continue;
+    const sc = 0.86 + rand() * 0.56;
+    const radius = 12.2 * sc;
+    if (interior.some(p => Math.hypot(p.x - x, p.y - y) < (p.r + radius) * 0.86)) continue;
     interior.push({ x, y, r: radius });
     add(x, y, rand() * 6.28, 2, sc);
   }
 
-  // 5. Curated asymmetric resting tabletop beans (larger sculptural pieces, far less clutter)
+  // 5. Minimal curated resting art beans cleanly spaced beneath the cup base (zero clutter/specks)
   const resting = [
-    [98, 336, 0.42, 1.42],
-    [144, 350, 2.05, 1.12],
-    [196, 344, 0.86, 1.62],
-    [250, 346, 2.38, 1.24],
-    [292, 332, 0.55, 0.94],
-    [52, 326, 1.48, 1.18],
-    [336, 326, 1.92, 1.38],
-    [126, 368, 0.25, 0.86],
-    [268, 368, 1.18, 1.04]
+    [118, 338, 0.45, 1.38],
+    [186, 344, 0.88, 1.52],
+    [252, 338, 2.25, 1.22],
+    [76, 326, 1.48, 1.06],
+    [304, 328, 1.85, 1.14]
   ];
   for (const [rx, ry, ra, rs] of resting) add(rx, ry, ra, 0.4, rs, 0);
 
-  // 6. Few dramatic floating sculptural beans breathing cleanly around the cup
+  // 6. Three large floating sculptural beans breathing gently above/beside the mug
   const floating = [
-    [48, 134, 0.52, 1.38, 5],
-    [336, 108, -0.46, 1.48, 5.5],
-    [36, 238, 0.88, 1.12, 4.5],
-    [364, 272, 0.66, 1.26, 5]
+    [62, 118, 0.52, 1.32, 5],
+    [328, 102, -0.46, 1.42, 5],
+    [346, 286, 0.66, 1.18, 4.5]
   ];
   for (const [fx, fy, fa, fs, amp] of floating) add(fx, fy, fa, 4.2, fs, amp);
 
@@ -146,7 +187,7 @@ function design() {
 
 /**
  * Home Page Art Bean Cup:
- * - Sculptural mosaic with fewer, varied-size large & medium beans.
+ * - Sculptural mug with clear protruding ear handle & varied large/medium mosaic beans.
  * - Hover pushes beans gently with spring return.
  * - Breaking the cup (click or "Break Cup" button) scatters beans across the whole viewport
  *   and reveals the handwritten discount code + "Bring Back Cup" control.
@@ -173,7 +214,6 @@ export class HomeBeanCup {
     this.OY = 0;
     this.L = 0;
     this.beans = [];
-    this.grounds = [];
     this.scattered = false;
     this.sceneAlpha = 1;
     this.ptr = { x: -1e4, y: -1e4, vx: 0, vy: 0, on: false };
@@ -216,6 +256,9 @@ export class HomeBeanCup {
     });
 
     window.addEventListener('resize', () => this.layout());
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => this.layout()).observe(this.cv);
+    }
 
     new IntersectionObserver(
       entries => { this.isVisible = entries[0]?.isIntersecting ?? true; },
@@ -230,7 +273,7 @@ export class HomeBeanCup {
 
     const rect = this.cv.getBoundingClientRect();
     const cx = this.OX + CX * this.S;
-    const cy = this.OY + 225 * this.S;
+    const cy = this.OY + 220 * this.S;
     const baseScale = this.L / 68;
 
     const exportedBeans = this.beans.map(b => {
@@ -251,7 +294,6 @@ export class HomeBeanCup {
     });
 
     this.beans = [];
-    this.grounds = [];
     this.sceneAlpha = 0;
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.cv.width, this.cv.height);
@@ -263,16 +305,17 @@ export class HomeBeanCup {
 
   layout() {
     const r = this.cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     this.DPR = Math.min(window.devicePixelRatio || 1, 2);
-    this.W = Math.max(300, r.width);
-    this.H = Math.max(300, r.height);
-    this.cv.width = this.W * this.DPR;
-    this.cv.height = this.H * this.DPR;
+    this.W = Math.max(240, r.width);
+    this.H = Math.max(240, r.height);
+    this.cv.width = Math.round(this.W * this.DPR);
+    this.cv.height = Math.round(this.H * this.DPR);
 
-    this.S = Math.min(this.W / 416, this.H / 408);
-    this.OX = this.W / 2 - 208 * this.S;
-    this.OY = this.H / 2 - 218 * this.S;
-    this.L = 29 * this.S;
+    this.S = Math.min(this.W / 382, this.H / 374);
+    this.OX = this.W / 2 - 200 * this.S;
+    this.OY = this.H / 2 - 208 * this.S;
+    this.L = 28 * this.S;
 
     if (!this.scattered) {
       for (const b of this.beans) {
@@ -317,15 +360,6 @@ export class HomeBeanCup {
       };
     });
     this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? a.sc - b.sc : a.dy - b.dy));
-
-    const gr = rng(314);
-    this.grounds = Array.from({ length: 24 }, () => ({
-      dx: 62 + gr() * 280,
-      dy: 312 + gr() * 58,
-      sz: 1.0 + gr() * 1.5,
-      rot: gr() * Math.PI,
-      tone: gr() < 0.5 ? 'rgba(54, 24, 10, 0.30)' : 'rgba(92, 46, 22, 0.22)'
-    }));
 
     if (this.reducedMotion) {
       this.drawFrame();
@@ -407,37 +441,26 @@ export class HomeBeanCup {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.cv.width, this.cv.height);
 
+    // Apply devicePixelRatio once so ALL shadow, silhouette, and bean coordinates stay 1:1 on Retina mobile & desktop
+    ctx.setTransform(this.DPR, 0, 0, this.DPR, 0, 0);
+
     if (!this.scattered && this.sceneAlpha > 0.01) {
-      ctx.save();
-      ctx.scale(this.DPR, this.DPR);
       const sx = this.OX + (CX + 12) * this.S;
       const sy = this.OY + (BOT + 8) * this.S;
-      const grad = ctx.createRadialGradient(sx, sy, 12 * this.S, sx, sy, 124 * this.S);
-      grad.addColorStop(0, 'rgba(52, 24, 10, 0.24)');
-      grad.addColorStop(0.55, 'rgba(84, 42, 20, 0.10)');
+      const grad = ctx.createRadialGradient(sx, sy, 12 * this.S, sx, sy, 118 * this.S);
+      grad.addColorStop(0, 'rgba(52, 24, 10, 0.22)');
+      grad.addColorStop(0.55, 'rgba(84, 42, 20, 0.09)');
       grad.addColorStop(1, 'rgba(84, 42, 20, 0)');
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.scale(1.16, 0.3);
+      ctx.scale(1.16, 0.28);
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, 120 * this.S, 0, Math.PI * 2);
+      ctx.arc(0, 0, 114 * this.S, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      for (const g of this.grounds) {
-        const gx = this.OX + g.dx * this.S;
-        const gy = this.OY + g.dy * this.S;
-        ctx.save();
-        ctx.translate(gx, gy);
-        ctx.rotate(g.rot);
-        ctx.fillStyle = g.tone;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, g.sz * this.S, g.sz * 0.65 * this.S, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
+      traceMugShape(ctx, this.OX, this.OY, this.S);
     }
 
     const baseScale = this.L / 68;
