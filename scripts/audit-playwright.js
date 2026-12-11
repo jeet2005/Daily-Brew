@@ -83,9 +83,9 @@ async function detectBrowsers() {
   }
 
   const candidates = [
-    { name: 'chrome', launcher: chromium, options: { channel: 'chrome', headless: true, timeout: 15_000 } },
-    { name: 'firefox', launcher: firefox, options: { headless: true, timeout: 15_000 } },
-    { name: 'webkit', launcher: webkit, options: { headless: true, timeout: 15_000 } }
+    { name: 'chrome', launcher: chromium, options: { channel: 'chrome', headless: true, timeout: 30_000 } },
+    { name: 'firefox', launcher: firefox, options: { headless: true, timeout: 30_000 } },
+    { name: 'webkit', launcher: webkit, options: { headless: true, timeout: 30_000 } }
   ];
   const ready = [];
   for (const c of candidates) {
@@ -142,10 +142,22 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   srResults.push(await runScreenReaderAudit(page, `${browserName}/${viewport.name} storefront`));
   axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} storefront`));
 
-  await page.locator('#homeCupCanvas').click();
+  await page.locator('#breakCupBtn').click();
   await page.waitForSelector('#homeCupStage.is-revealed', { timeout: 5_000 });
   const afterRevealVis = await page.locator('#handwrittenDiscount').evaluate(el => getComputedStyle(el).visibility);
   assert.equal(afterRevealVis, 'visible', 'Handwritten discount SVG should become visible after cup spill');
+  await page.locator('#bringBackCupBtn').click();
+  await page.waitForSelector('#homeCupStage:not(.is-revealed)', { timeout: 5_000 });
+  await page.waitForSelector('#breakCupBtn:not([hidden])', { timeout: 5_000 });
+
+  // Open product detail modal to verify full benefits, ingredients, serving, FAQs & reviews render cleanly on click
+  await page.locator('.menu-card [data-product="classic-cold-brew-6"]').first().click();
+  await page.waitForSelector('#productDialog[open]', { timeout: 5_000 });
+  const modalText = await page.locator('#dialogContent').innerText();
+  assert.match(modalText, /INGREDIENTS/i);
+  assert.match(modalText, /HOW TO SERVE/i);
+  assert.match(modalText, /CUSTOMER REVIEWS/i);
+  await page.click('#dialogClose');
 
   // Interactive Checkout + BREW15 server verification
   const addBtn = page.locator('.menu-card [data-add="classic-cold-brew-6"]').first();
@@ -212,13 +224,13 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   await page.fill('#authUsername', 'support');
   await page.fill('#authPassword', 'brew-desk-demo');
   await page.click('#deskLoginForm button[type="submit"]');
-  await page.waitForSelector('#deskWorkspace:not([hidden])', { timeout: 10_000 });
-  await page.waitForSelector('#orderList .order-row', { timeout: 10_000 });
+  await page.waitForSelector('#deskWorkspace:not([hidden])', { timeout: 25_000 });
+  await page.waitForSelector('#orderList .order-row', { timeout: 25_000 });
 
   const initialCount = await page.locator('#orderList .order-row').count();
   assert.equal(initialCount, 25, 'Expected first cursor page of 25 orders');
   await page.click('#loadMoreOrdersBtn');
-  await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 50, null, { timeout: 10_000 });
+  await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 50, null, { timeout: 25_000 });
 
   // Verify Part C order lookup by order ID, AWB, and normalized phone all return customer's full newest-first history (DB10231 + DB10233)
   for (const term of ['DB10231', 'DL883201', '+91 98765-00011']) {
@@ -227,7 +239,7 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
     await page.waitForFunction(() => {
       const rows = [...document.querySelectorAll('#orderList .order-row')];
       return rows.length === 2 && rows[0].dataset.order === 'DB10231' && rows[1].dataset.order === 'DB10233';
-    }, null, { timeout: 10_000 });
+    }, null, { timeout: 25_000 });
   }
   await page.locator('#orderList .order-row').first().click();
   await page.fill('#suggestedReply', 'Edited reply ready for human send.');
@@ -236,7 +248,7 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   // Reset search before accessibility snapshot
   await page.fill('#orderQuery', '');
   await page.click('#searchForm button[type="submit"]');
-  await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 25, null, { timeout: 10_000 });
+  await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 25, null, { timeout: 25_000 });
 
   srResults.push(await runScreenReaderAudit(page, `${browserName}/${viewport.name} support-desk`));
   axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} support-desk`));

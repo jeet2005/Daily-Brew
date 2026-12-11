@@ -674,7 +674,11 @@ button, input, textarea { font: inherit; }
   font: 500 10px var(--mono);
   letter-spacing: 0.08em;
 }
-.footer-bottom a { color: var(--lime); }
+.footer-bottom a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .toast {
   position: fixed;

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FAF3E8">
+  <meta name="author" content="Jeet Patel">
   <meta name="description" content="A little coffee. A little chaos. A lot of happiness. Explore Daily Brew's tactile, slow-steeped cold brew universe and Brew Buddy AI.">
   <title>Daily Brew — Coffee, Playfully Recomposed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,28 +106,19 @@
             <code class="visually-hidden" id="hwDiscountCodeHtml"></code>
           </div>
           <canvas id="homeCupCanvas" class="home-cup-canvas" aria-hidden="true"></canvas>
+          <div class="cup-stage-controls">
+            <button type="button" class="cup-action-pill cup-action-pill--break" id="breakCupBtn" aria-label="Break coffee bean cup to scatter beans and reveal discount code">
+              <span aria-hidden="true">✦</span> Break Cup · Reveal Offer
+            </button>
+            <button type="button" class="cup-action-pill cup-action-pill--restore" id="bringBackCupBtn" hidden>
+              <span aria-hidden="true">↻</span> Bring Back Cup
+            </button>
+          </div>
         </div>
 
         <div class="home-hero-copy">
-          <div class="kicker-row">
-            <span class="tactile-kicker"><i class="lime-dot"></i> SLOW-STEEPED COLD BREW</span>
-            <span class="kicker-rule" aria-hidden="true"></span>
-          </div>
           <h1 id="homeTitle">A GOOD DAY<br>STARTS<br><em>SOMEWHERE.</em></h1>
           <p>A little coffee. A little chaos. A lot of happiness.</p>
-          <div class="hero-note-pills" aria-label="Flavor profile notes">
-            <span>DARK COCOA</span>
-            <span>TOASTED HAZELNUT</span>
-            <span>LOW ACIDITY</span>
-          </div>
-          <div class="cup-reveal-actions">
-            <a class="hero-pill-primary" href="#shop" data-nav-scatter>
-              EXPLORE THE MENU <span aria-hidden="true">→</span>
-            </a>
-            <button type="button" class="hero-pill-secondary" id="replayIntroBtn">
-              <span class="play-badge" aria-hidden="true">▶</span> Replay Intro
-            </button>
-          </div>
           <div class="hero-tasting-strip" aria-label="Craft highlights">
             <div><b>12H</b><span>SLOW COLD STEEP</span></div>
             <div><b>100%</b><span>MEDIUM-ROAST ARABICA</span></div>
@@ -262,8 +254,14 @@
       </nav>
     </div>
     <div class="section-shell footer-bottom">
-      <span>© 2026 DAILY BREW · SYNTHETIC DEMO STOREFRONT</span>
-      <a href="#top" data-nav-scatter>BACK TO BEANS ↑</a>
+      <span>© 2026 DAILY BREW · DEVELOPED BY <a href="https://www.linkedin.com/in/jeetpatel1908/" target="_blank" rel="noopener noreferrer">JEET PATEL</a></span>
+      <span class="footer-credit-links">
+        <a href="https://github.com/jeet2005" target="_blank" rel="noopener noreferrer">GITHUB</a>
+        ·
+        <a href="https://www.linkedin.com/in/jeetpatel1908/" target="_blank" rel="noopener noreferrer">LINKEDIN</a>
+        ·
+        <a href="#top" data-nav-scatter>BACK TO BEANS ↑</a>
+      </span>
     </div>
   </footer>
 
@@ -377,13 +375,28 @@
 
   <button class="floating-buddy-widget" id="floatingBuddyBtn" type="button" aria-expanded="false" aria-controls="buddyPopup" aria-label="Open Brew Buddy AI assistant">
     <span class="floating-buddy-bubble">Need help?<br>I’m here! ✦</span>
-    <svg class="floating-buddy-mini" viewBox="0 0 64 70" aria-hidden="true">
-      <path d="M12 38 Q4 32 7 25" fill="none" stroke="#432111" stroke-width="3" stroke-linecap="round"/>
-      <path d="M52 38 Q60 32 57 25" fill="none" stroke="#432111" stroke-width="3" stroke-linecap="round"/>
-      <path d="M32 14 C46 14, 52 28, 50 42 C48 56, 41 63, 32 63 C23 63, 16 56, 14 42 C12 28, 18 14, 32 14 Z" fill="#6E3F28" stroke="#3B1C0E" stroke-width="2"/>
-      <circle cx="26" cy="36" r="2.6" fill="#24150E"/>
-      <circle cx="38" cy="36" r="2.6" fill="#24150E"/>
-      <path d="M27 44 Q32 49 37 44" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round"/>
+    <svg class="floating-buddy-mini" viewBox="0 0 220 240" aria-hidden="true">
+      <defs>
+        <radialGradient id="beanGradMini" cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stop-color="#9A5D3B"/>
+          <stop offset="55%" stop-color="#6A3B24"/>
+          <stop offset="100%" stop-color="#351B10"/>
+        </radialGradient>
+      </defs>
+      <path class="mascot-arm mascot-arm--left" d="M52 132 Q26 116 32 96" fill="none" stroke="#3A1E12" stroke-width="8" stroke-linecap="round"/>
+      <path class="mascot-arm mascot-arm--right" d="M168 132 Q196 114 188 92" fill="none" stroke="#3A1E12" stroke-width="8" stroke-linecap="round"/>
+      <g class="mascot-body-group">
+        <path d="M110 44 C156 44, 174 88, 170 132 C166 176, 144 198, 110 198 C76 198, 54 174, 50 130 C46 86, 64 44, 110 44 Z" fill="url(#beanGradMini)" stroke="#24150E" stroke-width="4"/>
+        <g class="mascot-eyes">
+          <ellipse cx="89" cy="116" rx="14" ry="16" fill="#FFFBF4" stroke="#24150E" stroke-width="3"/>
+          <ellipse cx="131" cy="116" rx="14" ry="16" fill="#FFFBF4" stroke="#24150E" stroke-width="3"/>
+          <g class="mascot-pupil"><circle cx="89" cy="116" r="7" fill="#24150E"/><circle cx="91.8" cy="113" r="2.4" fill="#FFF"/></g>
+          <g class="mascot-pupil"><circle cx="131" cy="116" r="7" fill="#24150E"/><circle cx="133.8" cy="113" r="2.4" fill="#FFF"/></g>
+          <ellipse class="mascot-lid" cx="89" cy="116" rx="15" ry="17" fill="#6A3B24"/>
+          <ellipse class="mascot-lid" cx="131" cy="116" rx="15" ry="17" fill="#6A3B24"/>
+        </g>
+        <path class="mascot-smile" d="M97 142 Q110 155 123 142" fill="none" stroke="#FFFBF4" stroke-width="4.5" stroke-linecap="round"/>
+      </g>
     </svg>
   </button>
 

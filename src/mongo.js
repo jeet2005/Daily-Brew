@@ -120,21 +120,31 @@ async function getMongoTickets() {
 async function getMongoQueue({ limit = 25, cursor = null } = {}) {
   const { orders, tickets } = collections();
   const baseFilter = { status: 'open' };
-  const allOpen = await tickets.find(baseFilter).sort({ created_at: -1, ticket_id: -1 }).toArray();
+  const cursorCond = mongoCursorCondition(cursor, 'ticket_id');
+  const [allOpen, rows] = await Promise.all([
+    tickets.find(baseFilter).sort({ created_at: -1, ticket_id: -1 }).toArray(),
+    tickets.find(combineAnd(baseFilter, cursorCond)).sort({ created_at: -1, ticket_id: -1 }).limit(limit + 1).toArray()
+  ]);
   const counts = new Map();
   for (const t of allOpen) counts.set(t.customer_phone, (counts.get(t.customer_phone) || 0) + 1);
 
-  const cursorCond = mongoCursorCondition(cursor, 'ticket_id');
-  const rows = await tickets.find(combineAnd(baseFilter, cursorCond)).sort({ created_at: -1, ticket_id: -1 }).limit(limit + 1).toArray();
   const has_more = rows.length > limit;
   const pageTickets = rows.slice(0, limit);
   const last = pageTickets[pageTickets.length - 1];
   const next_cursor = has_more && last ? encodeCursor({ created_at: last.created_at, id: last.ticket_id }) : null;
 
-  const cases = [];
-  for (const ticket of pageTickets) {
-    const order = await orders.find({ customer_phone: ticket.customer_phone }).sort({ created_at: -1, order_id: -1 }).limit(1).next();
-    cases.push({
+  const uniquePhones = [...new Set(pageTickets.map(t => t.customer_phone).filter(Boolean))];
+  const matchedOrders = uniquePhones.length
+    ? await orders.find({ customer_phone: { $in: uniquePhones } }).sort({ created_at: -1, order_id: -1 }).toArray()
+    : [];
+  const latestByPhone = new Map();
+  for (const ord of matchedOrders) {
+    if (!latestByPhone.has(ord.customer_phone)) latestByPhone.set(ord.customer_phone, ord);
+  }
+
+  const cases = pageTickets.map(ticket => {
+    const order = latestByPhone.get(ticket.customer_phone) || null;
+    return {
       ticket,
       latest_order: order,
       suggested_reply: suggest(order, ticket),
@@ -142,8 +152,8 @@ async function getMongoQueue({ limit = 25, cursor = null } = {}) {
         ? flags(order, { tickets: allOpen })
         : ['No order found', ...(counts.get(ticket.customer_phone) > 1 ? ['Multiple open tickets'] : [])],
       open_ticket_count: counts.get(ticket.customer_phone) || 0
-    });
-  }
+    };
+  });
   return {
     tickets: allOpen,
     cases,

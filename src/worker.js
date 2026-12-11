@@ -256,22 +256,30 @@ async function listTickets(request, url, env) {
       const next_cursor = has_more && last ? encodeCursor({ created_at: last.created_at, id: last.ticket_id }) : null;
       const today = env.TODAY || new Date().toISOString().slice(0, 10);
 
-      const cases = await Promise.all(
-        pageTickets.map(async ticket => {
-          const phone = normalizePhone(ticket.customer_phone);
-          const order = await db.collection('orders').find({ customer_phone: phone }).sort({ created_at: -1, order_id: -1 }).limit(1).next();
-          const customerTickets = open.filter(row => normalizePhone(row.customer_phone) === phone);
-          return {
-            ticket,
-            latest_order: order,
-            suggested_reply: suggest(order, ticket),
-            flags: order
-              ? flags(order, { tickets: customerTickets, today })
-              : ['No order found', ...(counts.get(phone) > 1 ? ['Multiple open tickets'] : [])],
-            open_ticket_count: counts.get(phone) || 0
-          };
-        })
-      );
+      const uniquePhones = [...new Set(pageTickets.map(t => normalizePhone(t.customer_phone)).filter(Boolean))];
+      const matchedOrders = uniquePhones.length
+        ? await db.collection('orders').find({ customer_phone: { $in: uniquePhones } }).sort({ created_at: -1, order_id: -1 }).toArray()
+        : [];
+      const latestByPhone = new Map();
+      for (const ord of matchedOrders) {
+        const ph = normalizePhone(ord.customer_phone);
+        if (!latestByPhone.has(ph)) latestByPhone.set(ph, ord);
+      }
+
+      const cases = pageTickets.map(ticket => {
+        const phone = normalizePhone(ticket.customer_phone);
+        const order = latestByPhone.get(phone) || null;
+        const customerTickets = open.filter(row => normalizePhone(row.customer_phone) === phone);
+        return {
+          ticket,
+          latest_order: order,
+          suggested_reply: suggest(order, ticket),
+          flags: order
+            ? flags(order, { tickets: customerTickets, today })
+            : ['No order found', ...(counts.get(phone) > 1 ? ['Multiple open tickets'] : [])],
+          open_ticket_count: counts.get(phone) || 0
+        };
+      });
 
       return {
         tickets: open,

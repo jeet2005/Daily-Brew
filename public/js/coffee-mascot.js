@@ -35,16 +35,18 @@ export class CoffeeMascot {
   }
 
   initInteractions() {
-    // Cursor awareness for mascot eyes
+    // Cursor awareness for BOTH the floating homepage mascot and the open popup mascot eyes
     if (!this.reducedMotion) {
       window.addEventListener('pointermove', (e) => {
-        if (!this.mascotWrapEl) return;
-        const rect = this.mascotWrapEl.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
-        const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 220));
         for (const p of this.pupilsEl) {
+          const host = p.closest('svg');
+          if (!host) continue;
+          const rect = host.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
+          const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 220));
           p.setAttribute('transform', `translate(${(dx * 4.5).toFixed(2)}, ${(dy * 3.5).toFixed(2)})`);
         }
       }, { passive: true });

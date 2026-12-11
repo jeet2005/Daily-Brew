@@ -213,22 +213,33 @@ function drawOrder(orderId) {
   });
 }
 
+let activeOrderAbort = null;
+
 async function fetchOrdersPage({ query = activeQuery, cursor = null, append = false } = {}) {
   const params = new URLSearchParams({ limit: '25' });
   if (query) params.set('q', query);
   if (cursor) params.set('cursor', cursor);
 
-  const res = await fetch(`/api/orders?${params.toString()}`);
-  if (res.status === 401 || res.status === 403) {
-    showAuthGate(res.status === 403 ? 'Your account role does not have support access.' : '');
-    return;
-  }
-  if (!res.ok) return;
-  const data = await res.json();
-  if (Array.isArray(data.orders)) {
-    allOrders = append ? [...allOrders, ...data.orders] : data.orders;
-    ordersPage = data.page || { has_more: false, next_cursor: null, total: allOrders.length };
-    renderList(query, { serverFiltered: Boolean(query) });
+  if (activeOrderAbort) activeOrderAbort.abort();
+  const controller = new AbortController();
+  activeOrderAbort = controller;
+
+  try {
+    const res = await fetch(`/api/orders?${params.toString()}`, { signal: controller.signal });
+    if (res.status === 401 || res.status === 403) {
+      showAuthGate(res.status === 403 ? 'Your account role does not have support access.' : '');
+      return;
+    }
+    if (!res.ok) return;
+    const data = await res.json();
+    if (controller.signal.aborted) return;
+    if (Array.isArray(data.orders)) {
+      allOrders = append ? [...allOrders, ...data.orders] : data.orders;
+      ordersPage = data.page || { has_more: false, next_cursor: null, total: allOrders.length };
+      renderList(query, { serverFiltered: Boolean(query) });
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
   }
 }
 
@@ -236,18 +247,22 @@ async function fetchTicketsPage({ cursor = null, append = false } = {}) {
   const params = new URLSearchParams({ limit: '25' });
   if (cursor) params.set('cursor', cursor);
 
-  const res = await fetch(`/api/tickets?${params.toString()}`);
-  if (res.status === 401 || res.status === 403) {
-    showAuthGate(res.status === 403 ? 'Role "customer" cannot access internal support tickets (403 Forbidden).' : '');
+  try {
+    const res = await fetch(`/api/tickets?${params.toString()}`);
+    if (res.status === 401 || res.status === 403) {
+      showAuthGate(res.status === 403 ? 'Role "customer" cannot access internal support tickets (403 Forbidden).' : '');
+      return false;
+    }
+    if (!res.ok) return false;
+    const queue = await res.json();
+    tickets = queue.tickets || [];
+    ticketCases = append ? [...ticketCases, ...(queue.cases || [])] : (queue.cases || []);
+    ticketsPage = queue.page || { has_more: false, next_cursor: null, total: tickets.length };
+    renderTicketQueue();
+    return true;
+  } catch {
     return false;
   }
-  if (!res.ok) return false;
-  const queue = await res.json();
-  tickets = queue.tickets || [];
-  ticketCases = append ? [...ticketCases, ...(queue.cases || [])] : (queue.cases || []);
-  ticketsPage = queue.page || { has_more: false, next_cursor: null, total: tickets.length };
-  renderTicketQueue();
-  return true;
 }
 
 function showAuthGate(message = '') {
@@ -353,22 +368,27 @@ $('#ticketQueue').addEventListener('click', e => {
 async function submitLogin(username, password) {
   const errEl = $('#authError');
   errEl.hidden = true;
-  const res = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    errEl.textContent = data.error || 'Sign-in failed.';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Sign-in failed.';
+      errEl.hidden = false;
+      return;
+    }
+    currentUser = data.user;
+    $('#authRoleBadge').textContent = `${String(currentUser.role || '').toUpperCase()} · ${currentUser.username}`;
+    $('#authRoleBadge').hidden = false;
+    $('#deskLogoutBtn').hidden = false;
+    await loadWorkspaceData();
+  } catch {
+    errEl.textContent = 'Sign-in request failed. Check your connection and retry.';
     errEl.hidden = false;
-    return;
   }
-  currentUser = data.user;
-  $('#authRoleBadge').textContent = `${String(currentUser.role || '').toUpperCase()} · ${currentUser.username}`;
-  $('#authRoleBadge').hidden = false;
-  $('#deskLogoutBtn').hidden = false;
-  await loadWorkspaceData();
 }
 
 $('#deskLoginForm')?.addEventListener('submit', async e => {
@@ -385,7 +405,9 @@ $('#demoAuthButtons')?.addEventListener('click', e => {
 });
 
 $('#deskLogoutBtn')?.addEventListener('click', async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' });
+  } catch {}
   currentUser = null;
   allOrders = [];
   tickets = [];

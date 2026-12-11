@@ -2,6 +2,8 @@
 
 A three-part coffee-commerce demo: **Brew Buddy** (BM25 + Groq customer assistant), an interactive storefront/product experience, and an internal **Order Desk** support console. Sample customers, orders, product reviews, and ticket text are synthetic.
 
+**Developed by:** Jeet Patel · [GitHub (@jeet2005)](https://github.com/jeet2005) · [LinkedIn](https://www.linkedin.com/in/jeetpatel1908/)
+
 > **Suggested GitHub description:** `Daily Brew — D2C cold brew storefront, BM25 + Groq AI assistant (6.3x cost reduction with ablation metrics), and MongoDB/Cloudflare support order desk.`
 
 ## Live Deployment & Demo Credentials

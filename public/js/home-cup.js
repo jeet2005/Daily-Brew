@@ -2,40 +2,51 @@ import { createRealisticBeanCollection, drawRealisticBean } from './bean-sprites
 
 const rng = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-const CX = 200;
-const TOP = 148;
-const BOT = 318;
-const hw = y => 108 - 34 * ((y - TOP) / (BOT - TOP)) ** 2;
-const body = (x, y) => y >= TOP && y <= BOT && Math.abs(x - CX) < hw(y);
+// Sculptural flared tulip-cup silhouette centered around X=204, Y=136..316
+const CX = 204;
+const TOP = 136;
+const BOT = 316;
+const hw = y => {
+  const t = Math.max(0, Math.min(1, (y - TOP) / (BOT - TOP)));
+  // Graceful flared lip narrowing smoothly into a pedestal foot
+  return 112 - 52 * Math.pow(t, 1.55) + 8 * Math.sin(t * Math.PI);
+};
+const body = (x, y) => y >= TOP && y <= BOT && Math.abs(x - CX) <= hw(y);
 
+/**
+ * Generates an editorial, art-directed coffee bean mosaic cup:
+ * - Fewer, significantly larger beans with wide organic scale variation (0.78x to 1.82x)
+ * - Clean breathing room so every roasted bean silhouette reads like tactile mosaic art
+ * - Graceful flared tulip cup bowl + sweeping single-arc ear handle + open rim (no fill inside)
+ */
 function design() {
   const out = [];
-  const rand = rng(42);
-  const BL = 19;
-  const BW = 14;
+  const rand = rng(73);
+
   const roast = (x = CX, layer = 2) => {
     const r = rand();
-    // Subtle directional studio lighting: warmer caramel left curve, richer dark roast right/inner rim
-    const leftHighlight = x < CX - 20 ? 0.14 : 0;
-    const rightShadow = x > CX + 34 || layer === 1.5 ? 0.14 : 0;
-    const darkCutoff = Math.max(0.12, Math.min(0.42, 0.24 - leftHighlight + rightShadow));
-    const medCutoff = Math.max(darkCutoff + 0.35, Math.min(0.88, 0.78 - leftHighlight * 0.6));
+    const leftHighlight = x < CX - 18 ? 0.16 : 0;
+    const rightShadow = x > CX + 30 || layer === 1.5 ? 0.16 : 0;
+    const darkCutoff = Math.max(0.1, Math.min(0.45, 0.24 - leftHighlight + rightShadow));
+    const medCutoff = Math.max(darkCutoff + 0.34, Math.min(0.88, 0.76 - leftHighlight * 0.5));
     return r < darkCutoff ? 'dark' : r < medCutoff ? 'med' : 'light';
   };
+
   const add = (x, y, a, layer, sc = 1, floatAmp = 0) =>
     out.push({ dx: x, dy: y, ta: a, layer, roast: roast(x, layer), sc, floatAmp, phase: rand() * 6.28 });
 
-  const along = (fn, t0, t1, gap, layer, perp = 0, sc = 1, jit = 0.28) => {
+  const along = (fn, t0, t1, gap, layer, perp = 0, scRange = [1, 1.2], jit = 0.24) => {
     let last = null;
-    const n = 1500;
+    const n = 1200;
     for (let i = 0; i <= n; i++) {
       const t = t0 + ((t1 - t0) * i) / n;
       const p = fn(t);
       if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= gap) {
         const q = fn(t + (t1 - t0) / n);
+        const sc = scRange[0] + rand() * (scRange[1] - scRange[0]);
         add(
-          p[0] + (rand() - 0.5) * 2.5,
-          p[1] + (rand() - 0.5) * 2.5,
+          p[0] + (rand() - 0.5) * 3,
+          p[1] + (rand() - 0.5) * 3,
           Math.atan2(q[1] - p[1], q[0] - p[0]) + perp + (rand() - 0.5) * jit,
           layer,
           sc
@@ -45,54 +56,88 @@ function design() {
     }
   };
 
-  // Sculpted double-row handle loop on right
-  along(t => [302 + 42 * Math.cos(t), 228 + 47 * Math.sin(t)], -1.7, 1.7, BL * 0.72, 1, 0, 0.92, 0.25);
-  along(t => [302 + 53 * Math.cos(t), 228 + 57 * Math.sin(t)], -1.25, 1.25, BL * 0.82, 1, 0, 0.78, 0.32);
+  // 1. Minimalist sweeping single-arc ear handle on the right (alternating bold scales)
+  along(
+    t => [302 + 46 * Math.cos(t), 220 + 50 * Math.sin(t)],
+    -1.22,
+    1.32,
+    27,
+    1,
+    0,
+    [0.95, 1.38],
+    0.26
+  );
 
-  // Densely packed organic cup body (fills cleanly up to the rim with zero hollow gaps)
-  const pts = [];
-  for (let k = 0; k < 15500; k++) {
-    const x = CX - 112 + rand() * 224;
-    const y = TOP + 12 + rand() * (BOT - TOP - 14);
-    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 4 || y > BOT - 2) continue;
-    if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 8.4)) continue;
-    pts.push([x, y]);
+  // 2. Open sculpted rim ellipse (bold varied crown beans, NO brown fill circle inside)
+  along(
+    t => [CX + 110 * Math.cos(t), TOP + 27 * Math.sin(t)],
+    Math.PI + 0.08,
+    Math.PI * 2 - 0.08,
+    25,
+    1.5,
+    Math.PI / 2,
+    [0.96, 1.28],
+    0.28
+  );
+  along(
+    t => [CX + 110 * Math.cos(t), TOP + 27 * Math.sin(t)],
+    0.08,
+    Math.PI - 0.08,
+    24,
+    4,
+    Math.PI / 2,
+    [1.06, 1.44],
+    0.28
+  );
+
+  // 3. Sculpted cup edge contours (sides + curved pedestal foot ring)
+  along(t => [CX - hw(t) + 5, t], TOP + 36, BOT - 10, 26, 3, 0, [1.0, 1.38], 0.3);
+  along(t => [CX + hw(t) - 5, t], TOP + 36, BOT - 10, 26, 3, 0, [1.0, 1.38], 0.3);
+  along(t => [t, BOT - 4], CX - hw(BOT) + 10, CX + hw(BOT) - 10, 24, 3, 0, [0.92, 1.32], 0.28);
+
+  // 4. Focal hero centerpiece beans & organic variable-radius Poisson mosaic interior
+  const interior = [
+    { x: CX - 26, y: 214, r: 22, sc: 1.78, a: -0.42 },
+    { x: CX + 28, y: 226, r: 21, sc: 1.68, a: 0.68 },
+    { x: CX - 4, y: 266, r: 19, sc: 1.54, a: 1.15 },
+    { x: CX - 56, y: 186, r: 18, sc: 1.46, a: 0.32 },
+    { x: CX + 58, y: 184, r: 17, sc: 1.36, a: -0.78 }
+  ];
+  for (const h of interior) {
+    add(h.x, h.y, h.a, 2, h.sc, 0);
   }
-  pts.forEach(p => add(p[0], p[1], rand() * 6.28, 2, 0.94 + rand() * 0.18));
 
-  // Cup contour edge beans
-  along(t => [CX - hw(t) + 3, t], TOP + 30, BOT - 4, BL * 0.78, 3, 0, 0.98, 0.35);
-  along(t => [CX + hw(t) - 3, t], TOP + 30, BOT - 4, BL * 0.78, 3, 0, 0.98, 0.35);
-  along(t => [t, BOT - 3], CX - hw(BOT) + 14, CX + hw(BOT) - 14, BL * 0.78, 3, 0, 0.96, 0.35);
+  for (let k = 0; k < 2800; k++) {
+    const x = CX - 104 + rand() * 208;
+    const y = TOP + 30 + rand() * (BOT - TOP - 44);
+    if (!body(x, y) || Math.abs(x - CX) > hw(y) - 12 || y > BOT - 12) continue;
+    const sc = 0.82 + rand() * 0.68;
+    const radius = 12.5 * sc;
+    if (interior.some(p => Math.hypot(p.x - x, p.y - y) < (p.r + radius) * 0.88)) continue;
+    interior.push({ x, y, r: radius });
+    add(x, y, rand() * 6.28, 2, sc);
+  }
 
-  // Open rim ring of beans (no brown circle inside)
-  along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], Math.PI, Math.PI * 2, BW * 0.92, 1.5, Math.PI / 2, 0.95, 0.32);
-  along(t => [CX + 109 * Math.cos(t), TOP + 31 * Math.sin(t)], 0, Math.PI, BW * 0.92, 4, Math.PI / 2, 0.96, 0.32);
-
-  // Lush tabletop bean collar & natural studio scatter around the base of the cup
+  // 5. Curated asymmetric resting tabletop beans (larger sculptural pieces, far less clutter)
   const resting = [
-    [118, 322, 0.42, 0.88], [138, 326, 1.82, 0.94], [160, 328, 0.95, 0.92], [182, 329, 2.34, 0.9],
-    [206, 328, 0.62, 0.95], [228, 327, 1.58, 0.88], [250, 325, 2.75, 0.94], [272, 322, 1.05, 0.86],
-    [94, 318, 2.1, 0.86], [108, 333, 0.9, 0.92], [148, 338, 2.4, 0.9], [174, 340, 0.45, 0.96],
-    [200, 341, 1.75, 0.88], [224, 340, 0.72, 0.95], [262, 336, 2.25, 0.92], [292, 328, 1.35, 0.9],
-    [48, 316, 0.35, 0.86], [76, 326, 1.4, 0.92], [102, 348, 0.85, 0.88], [130, 352, 2.2, 0.96],
-    [158, 356, 0.5, 0.9], [188, 358, 1.9, 0.88], [216, 354, 0.7, 0.94], [246, 356, 2.4, 0.9],
-    [278, 348, 1.1, 0.95], [308, 338, 2.0, 0.88], [336, 342, 0.6, 0.9], [364, 348, 1.5, 0.84],
-    [258, 372, 0.9, 1.04], [116, 368, 2.7, 0.98], [40, 348, 1.8, 0.82],
-    [34, 296, 2.6, 0.84], [326, 306, 0.4, 0.84], [64, 354, 1.15, 0.88]
+    [98, 336, 0.42, 1.42],
+    [144, 350, 2.05, 1.12],
+    [196, 344, 0.86, 1.62],
+    [250, 346, 2.38, 1.24],
+    [292, 332, 0.55, 0.94],
+    [52, 326, 1.48, 1.18],
+    [336, 326, 1.92, 1.38],
+    [126, 368, 0.25, 0.86],
+    [268, 368, 1.18, 1.04]
   ];
   for (const [rx, ry, ra, rs] of resting) add(rx, ry, ra, 0.4, rs, 0);
 
-  // Floating mid-air beans around the cup
+  // 6. Few dramatic floating sculptural beans breathing cleanly around the cup
   const floating = [
-    [18, 88, 0.5, 0.98, 5],
-    [78, 96, -0.4, 0.92, 6],
-    [32, 202, 0.9, 1.0, 5],
-    [46, 248, -0.7, 0.92, 4],
-    [244, 102, 0.6, 0.86, 6],
-    [322, 88, -0.5, 1.06, 5],
-    [376, 264, 0.7, 1.08, 6],
-    [136, 72, 1.1, 0.78, 5]
+    [48, 134, 0.52, 1.38, 5],
+    [336, 108, -0.46, 1.48, 5.5],
+    [36, 238, 0.88, 1.12, 4.5],
+    [364, 272, 0.66, 1.26, 5]
   ];
   for (const [fx, fy, fa, fs, amp] of floating) add(fx, fy, fa, 4.2, fs, amp);
 
@@ -100,11 +145,11 @@ function design() {
 }
 
 /**
- * Home Page Bean Cup:
- * - No brown espresso circle inside the rim.
+ * Home Page Art Bean Cup:
+ * - Sculptural mosaic with fewer, varied-size large & medium beans.
  * - Hover pushes beans gently with spring return.
- * - Clicking the cup scatters ALL cup beans across the whole page permanently (never coming back)
- *   and reveals the handwritten discount SVG behind the cup.
+ * - Breaking the cup (click or "Break Cup" button) scatters beans across the whole viewport
+ *   and reveals the handwritten discount code + "Bring Back Cup" control.
  */
 export class HomeBeanCup {
   constructor(canvas, { onScatter } = {}) {
@@ -155,7 +200,6 @@ export class HomeBeanCup {
     this.cv.addEventListener('pointermove', (e) => { pos(e); this.ptr.on = true; });
     this.cv.addEventListener('pointerleave', () => { this.ptr.on = false; });
 
-    // Click/tap on the cup scatters all beans permanently across the page & reveals the discount behind
     const triggerScatter = (e) => {
       if (this.scattered) return;
       pos(e);
@@ -186,10 +230,9 @@ export class HomeBeanCup {
 
     const rect = this.cv.getBoundingClientRect();
     const cx = this.OX + CX * this.S;
-    const cy = this.OY + 230 * this.S;
+    const cy = this.OY + 225 * this.S;
     const baseScale = this.L / 68;
 
-    // Export every cup bean's exact screen coordinates & size so the spill runs directly on the full-page canvas
     const exportedBeans = this.beans.map(b => {
       const dx = b.x - cx;
       const dy = b.y - cy;
@@ -207,14 +250,15 @@ export class HomeBeanCup {
       };
     });
 
-    // Clear the small cup canvas immediately so beans never spill inside a div box and never return
     this.beans = [];
     this.grounds = [];
     this.sceneAlpha = 0;
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.cv.width, this.cv.height);
 
-    this.onScatter?.(clientX, clientY, exportedBeans);
+    const sx = Number.isFinite(clientX) ? clientX : rect.left + cx;
+    const sy = Number.isFinite(clientY) ? clientY : rect.top + cy;
+    this.onScatter?.(sx, sy, exportedBeans);
   }
 
   layout() {
@@ -225,10 +269,10 @@ export class HomeBeanCup {
     this.cv.width = this.W * this.DPR;
     this.cv.height = this.H * this.DPR;
 
-    this.S = Math.min(this.W / 412, this.H / 404);
-    this.OX = this.W / 2 - 206 * this.S;
-    this.OY = this.H / 2 - 216 * this.S;
-    this.L = 21 * this.S;
+    this.S = Math.min(this.W / 416, this.H / 408);
+    this.OX = this.W / 2 - 208 * this.S;
+    this.OY = this.H / 2 - 218 * this.S;
+    this.L = 29 * this.S;
 
     if (!this.scattered) {
       for (const b of this.beans) {
@@ -269,24 +313,23 @@ export class HomeBeanCup {
         w: this.reducedMotion ? 0 : (Math.random() - 0.5) * 12,
         sprite,
         alpha: 1,
-        permScattered: false,
         free: this.reducedMotion ? 0 : 0.08 + p.layer * 0.08 + Math.random() * 0.25
       };
     });
-    this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? Math.random() - 0.5 : a.dy - b.dy));
+    this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? a.sc - b.sc : a.dy - b.dy));
 
     const gr = rng(314);
-    this.grounds = Array.from({ length: 48 }, () => ({
-      dx: 42 + gr() * 320,
-      dy: 304 + gr() * 68,
-      sz: 0.9 + gr() * 1.6,
+    this.grounds = Array.from({ length: 24 }, () => ({
+      dx: 62 + gr() * 280,
+      dy: 312 + gr() * 58,
+      sz: 1.0 + gr() * 1.5,
       rot: gr() * Math.PI,
-      tone: gr() < 0.5 ? 'rgba(54, 24, 10, 0.34)' : 'rgba(92, 46, 22, 0.26)'
+      tone: gr() < 0.5 ? 'rgba(54, 24, 10, 0.30)' : 'rgba(92, 46, 22, 0.22)'
     }));
 
     if (this.reducedMotion) {
       this.drawFrame();
-    } else {
+    } else if (!this.rafId) {
       this.loop();
     }
   }
@@ -310,11 +353,10 @@ export class HomeBeanCup {
     const g = 1650 * S;
     const K = 85;
     const C = 11;
-    const pr = 58 * S;
+    const pr = 64 * S;
     const floor = H - 10 * S;
 
     for (const b of this.beans) {
-
       const floatY = b.floatAmp ? Math.sin(nowSec * 1.7 + b.phase) * b.floatAmp * S : 0;
       const targetX = b.tx;
       const targetY = b.ty + floatY;
@@ -340,8 +382,8 @@ export class HomeBeanCup {
         if (d2 < pr * pr && d2 > 0.01) {
           const d = Math.sqrt(d2);
           const f = 1 - d / pr;
-          b.vx += ((dx / d) * f * 5000 * S + ptr.vx * f * 5) * dt;
-          b.vy += ((dy / d) * f * 5000 * S + ptr.vy * f * 5) * dt;
+          b.vx += ((dx / d) * f * 5200 * S + ptr.vx * f * 5) * dt;
+          b.vy += ((dy / d) * f * 5200 * S + ptr.vy * f * 5) * dt;
           b.w += ((dx * ptr.vy - dy * ptr.vx) / (d * pr)) * f * 0.02;
         }
       }
@@ -368,23 +410,21 @@ export class HomeBeanCup {
     if (!this.scattered && this.sceneAlpha > 0.01) {
       ctx.save();
       ctx.scale(this.DPR, this.DPR);
-      // Soft studio tabletop shadow beneath the sculpted cup
-      const sx = this.OX + (CX + 14) * this.S;
-      const sy = this.OY + (BOT + 6) * this.S;
-      const grad = ctx.createRadialGradient(sx, sy, 14 * this.S, sx, sy, 132 * this.S);
+      const sx = this.OX + (CX + 12) * this.S;
+      const sy = this.OY + (BOT + 8) * this.S;
+      const grad = ctx.createRadialGradient(sx, sy, 12 * this.S, sx, sy, 124 * this.S);
       grad.addColorStop(0, 'rgba(52, 24, 10, 0.24)');
       grad.addColorStop(0.55, 'rgba(84, 42, 20, 0.10)');
       grad.addColorStop(1, 'rgba(84, 42, 20, 0)');
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.scale(1.18, 0.32);
+      ctx.scale(1.16, 0.3);
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, 128 * this.S, 0, Math.PI * 2);
+      ctx.arc(0, 0, 120 * this.S, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Subtle roasted coffee crumbs scattered around the base
       for (const g of this.grounds) {
         const gx = this.OX + g.dx * this.S;
         const gy = this.OY + g.dy * this.S;

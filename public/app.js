@@ -21,14 +21,34 @@ function toast(message) {
 const particles = new BeanParticleSystem(document.getElementById('beanParticleCanvas'));
 
 // 2. PART 2: Distinct Home Hero Bean-Made Coffee Cup
-// Clicking the cup scatters its beans permanently across the whole page and reveals the handwritten discount behind it.
+// Breaking the cup scatters its beans across the page and reveals the discount code + "Bring Back Cup" control.
 const homeCupStage = document.getElementById('homeCupStage');
+const breakCupBtn = document.getElementById('breakCupBtn');
+const bringBackCupBtn = document.getElementById('bringBackCupBtn');
 const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'), {
   onScatter(cx, cy, exportedBeans) {
     homeCupStage?.classList.add('is-revealed');
+    if (breakCupBtn) breakCupBtn.hidden = true;
+    if (bringBackCupBtn) bringBackCupBtn.hidden = false;
     // Transfer ALL real cup beans directly onto the full-viewport canvas (zero div confinement)
     particles.spillFullPage(exportedBeans);
   }
+});
+
+breakCupBtn?.addEventListener('click', (e) => {
+  const r = document.getElementById('homeCupCanvas')?.getBoundingClientRect();
+  const cx = r ? r.left + r.width / 2 : e.clientX;
+  const cy = r ? r.top + r.height / 2 : e.clientY;
+  homeCup.scatterPermanently(cx, cy);
+});
+
+bringBackCupBtn?.addEventListener('click', () => {
+  homeCupStage?.classList.remove('is-revealed');
+  if (bringBackCupBtn) bringBackCupBtn.hidden = true;
+  if (breakCupBtn) breakCupBtn.hidden = false;
+  const r = homeCupStage?.getBoundingClientRect();
+  if (r) particles.gatherCircle(r.left + r.width / 2, r.top + r.height / 2, 10);
+  homeCup.init();
 });
 
 // 3. PART 1: Dedicated Full-Screen Intro
@@ -44,12 +64,6 @@ const intro = new IntroExperience({
 
 document.getElementById('skipIntroBtn')?.addEventListener('click', () => {
   intro.triggerSpill();
-});
-
-document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
-  homeCupStage?.classList.remove('is-revealed');
-  homeCup.init();
-  intro.replay();
 });
 
 // 4. Espresso Split Transition (scroll from Home Hero into Menu)

@@ -485,6 +485,47 @@ body.tactile-body.intro-active {
   touch-action: none;
   cursor: pointer;
 }
+.cup-stage-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+}
+.cup-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(67, 33, 17, 0.24);
+  background: rgba(255, 251, 244, 0.92);
+  backdrop-filter: blur(6px);
+  color: #432111;
+  font: 600 10.5px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(67, 33, 17, 0.12);
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+}
+.cup-action-pill:hover {
+  transform: translateY(-2px);
+  background: #FFFBF4;
+  border-color: #432111;
+}
+.cup-action-pill--restore {
+  background: var(--lime);
+  border-color: var(--espresso);
+  color: var(--espresso);
+}
+.cup-action-pill--restore:hover {
+  background: #CBE96C;
+}
+.cup-action-pill[hidden] { display: none; }
 
 /* Handwritten Discount SVG — completely hidden until cup beans spill across the page */
 .handwritten-discount {
@@ -749,10 +790,15 @@ button.tactile-text-link {
   text-align: left;
 }
 .floating-buddy-mini {
-  width: 56px;
-  height: 62px;
+  width: 64px;
+  height: 70px;
   filter: drop-shadow(0 8px 14px rgba(67, 33, 17, 0.2));
   animation: mascot-idle-bounce 3.2s ease-in-out infinite;
+}
+.floating-buddy-mini .mascot-lid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.6s infinite;
 }
 
 .floating-buddy-popup {
@@ -1118,6 +1164,64 @@ button.tactile-text-link {
   margin: 4px 0 12px;
   font: 400 14px / 1.6 var(--display);
   color: rgba(36, 21, 14, 0.78);
+}
+.menu-card-desc--minimal {
+  margin: 4px 0 18px;
+  flex: 1;
+}
+.menu-card-actions--minimal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(67, 33, 17, 0.16);
+}
+.menu-card-details-link {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font: 600 10.5px var(--mono);
+  letter-spacing: 0.06em;
+  color: #5C341E;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(166, 82, 38, 0.42);
+  text-align: left;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.menu-card-details-link:hover {
+  color: var(--espresso);
+  border-bottom-color: var(--espresso);
+}
+.modal-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.modal-price-row b {
+  font: 700 24px var(--display);
+  color: var(--espresso);
+}
+.modal-price-row del {
+  font: 400 12px var(--mono);
+  color: rgba(36, 21, 14, 0.68);
+}
+.modal-size-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ivory);
+  border: 1px solid rgba(67, 33, 17, 0.14);
+  font: 600 10px var(--mono);
+  color: var(--brown);
+}
+.modal-benefits, .modal-specs, .modal-faqs {
+  margin-top: 12px;
+}
+.modal-reviews {
+  margin-top: 14px;
 }
 .card-benefits {
   margin: 0 0 14px;
@@ -1653,9 +1757,19 @@ button.tactile-text-link {
   gap: 10px;
   font: 500 10px var(--mono);
   letter-spacing: 0.08em;
-  color: rgba(255, 251, 244, 0.56);
+  color: rgba(255, 251, 244, 0.78);
 }
-.footer-bottom a { color: var(--lime); }
+.footer-bottom a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-credit-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 
 /* Dialogs & Toast */
 .tactile-dialog, .tactile-bag-dialog {

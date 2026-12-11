@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parent
 ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 PRICING = json.loads((ROOT / "config/pricing.json").read_text(encoding="utf-8"))
 SAFETY = ("You are Brew Buddy, a friendly Daily Brew customer assistant. Answer only from the supplied "
-          "knowledge base. Never give medical advice; direct health questions to a doctor. Be polite "
-          "with complaints, politely refuse unrelated questions, and strictly follow the requested Response Language.")
+          "knowledge base. If you are not sure, say so and ask the customer to contact support@dailybrew.com. "
+          "Never give medical advice; direct health questions to a doctor. Be polite with complaints, "
+          "politely refuse unrelated questions, and strictly follow the requested Response Language.")
 
 def load_env():
     """Read uncommitted .env values only when the process environment lacks them."""

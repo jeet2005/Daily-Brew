@@ -84,9 +84,6 @@ export class InteractiveMenu {
     const hazelnut = /hazelnut/i.test(product.name);
     const imgSrc = this.productImageFor(product);
     const tag = offer ? `${offer.code} · −${offer.discountPercent}%` : hazelnut ? 'NUTTY ROAST' : '12H SLOW STEEP';
-    const benefits = Array.isArray(product.benefits) ? product.benefits : [];
-    const faqs = Array.isArray(product.faqs) ? product.faqs : [];
-    const reviews = Array.isArray(product.reviewsPreview) ? product.reviewsPreview : [];
 
     return `<article class="menu-card ${hazelnut ? 'menu-card--hazelnut' : 'menu-card--classic'}">
       <button class="menu-card-art" type="button" data-product="${safe(product.id)}" aria-label="Open ${safe(product.name)} details">
@@ -104,7 +101,7 @@ export class InteractiveMenu {
         <img class="floating-bean-cutout bean-c" src="${this.beanUrls[(index * 3 + 2) % this.beanUrls.length]}" alt="" aria-hidden="true">
         <span class="card-index">0${index + 1} // ${hazelnut ? 'HAZELNUT' : 'CLASSIC'}</span>
         <span class="card-offer-pill">${safe(tag)}</span>
-        <span class="card-inspect-hint">TAP TO INSPECT &amp; SCATTER BEANS ↗</span>
+        <span class="card-inspect-hint">OPEN DETAILS, FAQS &amp; REVIEWS ↗</span>
       </button>
 
       <div class="menu-card-body">
@@ -120,27 +117,12 @@ export class InteractiveMenu {
           </div>
         </div>
 
-        <p class="menu-card-desc">${safe(product.description || '')}</p>
+        <p class="menu-card-desc menu-card-desc--minimal">${safe(product.description || '')}</p>
 
-        ${benefits.length ? `<ul class="card-benefits" aria-label="Key benefits">${benefits.map(b => `<li>${safe(b)}</li>`).join('')}</ul>` : ''}
-
-        <dl class="card-specs">
-          ${product.ingredients ? `<div><dt>INGREDIENTS</dt><dd>${safe(product.ingredients)}</dd></div>` : ''}
-          ${product.serving ? `<div><dt>HOW TO SERVE</dt><dd>${safe(product.serving)}</dd></div>` : ''}
-        </dl>
-
-        ${faqs.length ? `<details class="card-faqs">
-          <summary>FAQS (${faqs.length}) — BREWING, CAFFEINE &amp; STORAGE</summary>
-          <div class="card-faq-list">${faqs.map(item => `<p><b>${safe(item.q)}</b><br>${safe(item.a)}</p>`).join('')}</div>
-        </details>` : ''}
-
-        ${reviews.length ? `<div class="card-reviews" aria-label="Customer reviews">
-          <div class="menu-card-rating"><span>${stars(product.rating)}</span> ${safe(product.rating)} / 5 · ${safe(product.reviews || 0)} reviews</div>
-          <div class="card-review-quotes">${reviews.slice(0, 2).map(r => `<blockquote><b>${safe(r.name)}</b> — “${safe(r.text)}”</blockquote>`).join('')}</div>
-        </div>` : ''}
-
-        <div class="menu-card-actions">
-          <span class="menu-card-size">${safe(product.size || '')}${offer ? ` <em>${safe(offer.code)}</em>` : ''}</span>
+        <div class="menu-card-actions menu-card-actions--minimal">
+          <button class="menu-card-details-link" type="button" data-product="${safe(product.id)}">
+            ${safe(product.size || '200 ml × 6 pack')} · ★ ${safe(product.rating || 4.8)} · DETAILS &amp; FAQS <span>↗</span>
+          </button>
           <button class="tactile-btn tactile-btn--espresso" type="button" data-add="${safe(product.id)}" aria-label="Add ${safe(product.name)} to cart">
             ADD TO CUP <span>+</span>
           </button>
@@ -160,9 +142,9 @@ export class InteractiveMenu {
 
     const { offer, price } = this.productPrice(product);
     const imgSrc = this.productImageFor(product);
-    const reviews = product.reviewsPreview || [];
-    const faqs = product.faqs || [];
-    const benefits = product.benefits || [];
+    const reviews = Array.isArray(product.reviewsPreview) ? product.reviewsPreview : [];
+    const faqs = Array.isArray(product.faqs) ? product.faqs : [];
+    const benefits = Array.isArray(product.benefits) ? product.benefits : [];
 
     this.dialogContentEl.innerHTML = `
       <div class="tactile-dialog-grid">
@@ -170,18 +152,25 @@ export class InteractiveMenu {
           <img src="${imgSrc}" alt="${safe(product.name)} bottle">
         </div>
         <div class="tactile-dialog-info">
-          <span class="tactile-kicker">${safe(product.size || 'SMALL BATCH')} · DAILY BREW</span>
+          <span class="tactile-kicker">${safe(product.subtitle || product.size || 'SMALL BATCH')} · DAILY BREW</span>
           <h2 id="dialogTitle">${safe(product.name)}</h2>
-          ${product.rating ? `<div class="menu-card-rating"><span>${stars(product.rating)}</span> ${safe(product.rating)} / 5 · ${safe(product.reviews || 0)} reviews</div>` : ''}
+          <div class="modal-price-row">
+            <b>₹${formatINR(offer ? price : product.price)}</b>
+            ${offer ? `<span class="price-catalog">Catalog ₹${formatINR(product.price)}</span>` : ''}
+            ${product.mrp > product.price ? `<del>MRP ₹${formatINR(product.mrp)}</del>` : ''}
+            ${product.size ? `<span class="modal-size-pill">${safe(product.size)}</span>` : ''}
+          </div>
+          ${product.rating ? `<div class="menu-card-rating"><span>${stars(product.rating)}</span> ${safe(product.rating)} / 5 · ${safe(product.reviews || 0)} verified reviews</div>` : ''}
           <p>${safe(product.description || '')}</p>
           ${offer ? `<p class="detail-offer-note"><b>${safe(offer.discountPercent)}% off</b> with code <code>${safe(offer.code)}</code> while active.</p>` : ''}
           <button class="tactile-btn tactile-btn--espresso" type="button" data-add="${safe(product.id)}">ADD TO CUP · ₹${formatINR(price)} <span>+</span></button>
-          <h3>GOOD TO KNOW</h3>
-          ${benefits.length ? `<p class="detail-line">${benefits.map(safe).join(' · ')}</p>` : ''}
-          ${product.ingredients ? `<p class="detail-line"><b>Ingredients:</b> ${safe(product.ingredients)}</p>` : ''}
-          ${product.serving ? `<p class="detail-line"><b>How to serve:</b> ${safe(product.serving)}</p>` : ''}
-          ${faqs.length ? `<details><summary>QUESTIONS &amp; ANSWERS</summary>${faqs.map(item => `<p><b>${safe(item.q)}</b><br>${safe(item.a)}</p>`).join('')}</details>` : ''}
-          ${reviews.length ? `<div class="review-quote"><b>${safe(reviews[0].name || 'CUSTOMER')} · VERIFIED SIPPER</b><p>“${safe(reviews[0].text || '')}”</p></div>` : ''}
+          ${benefits.length ? `<h3>KEY BENEFITS</h3><ul class="card-benefits modal-benefits">${benefits.map(b => `<li>${safe(b)}</li>`).join('')}</ul>` : ''}
+          ${(product.ingredients || product.serving) ? `<dl class="card-specs modal-specs">
+            ${product.ingredients ? `<div><dt>INGREDIENTS</dt><dd>${safe(product.ingredients)}</dd></div>` : ''}
+            ${product.serving ? `<div><dt>HOW TO SERVE</dt><dd>${safe(product.serving)}</dd></div>` : ''}
+          </dl>` : ''}
+          ${faqs.length ? `<details class="card-faqs modal-faqs" open><summary>FAQS (${faqs.length}) — BREWING, CAFFEINE &amp; STORAGE</summary><div class="card-faq-list">${faqs.map(item => `<p><b>${safe(item.q)}</b><br>${safe(item.a)}</p>`).join('')}</div></details>` : ''}
+          ${reviews.length ? `<div class="modal-reviews"><h3>CUSTOMER REVIEWS</h3>${reviews.map(r => `<div class="review-quote"><b>${safe(r.name || 'CUSTOMER')} · VERIFIED SIPPER</b><p>“${safe(r.text || '')}”</p></div>`).join('')}</div>` : ''}
         </div>
       </div>`;
 

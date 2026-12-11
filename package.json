@@ -2,6 +2,8 @@
   "name": "daily-brew-take-home",
   "version": "1.0.0",
   "private": true,
+  "author": "Jeet Patel <https://github.com/jeet2005>",
+  "homepage": "https://github.com/jeet2005",
   "description": "Daily Brew intern take-home: Brew Buddy, product page and order support console",
   "scripts": {
     "start": "node server.js",
