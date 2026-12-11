@@ -40,6 +40,7 @@ export class InteractiveMenu {
     this.offerPreviewTime = previewParam && Number.isFinite(Date.parse(previewParam)) ? new Date(previewParam) : new Date();
 
     this.restoreBag();
+    this.bindCheckout();
   }
 
   restoreBag() {
@@ -83,8 +84,11 @@ export class InteractiveMenu {
     const hazelnut = /hazelnut/i.test(product.name);
     const imgSrc = this.productImageFor(product);
     const tag = offer ? `${offer.code} · −${offer.discountPercent}%` : hazelnut ? 'NUTTY ROAST' : '12H SLOW STEEP';
+    const benefits = Array.isArray(product.benefits) ? product.benefits : [];
+    const faqs = Array.isArray(product.faqs) ? product.faqs : [];
+    const reviews = Array.isArray(product.reviewsPreview) ? product.reviewsPreview : [];
 
-    return `<article class="menu-card ${hazelnut ? 'menu-card--hazelnut' : 'menu-card--classic'}">
+    return `<article class="menu-card ${hazelnut ? 'menu-card--hazelnut' : 'menu-card--classic'}" data-source-json="${safe(product.sourceFile || `${product.id}.json`)}">
       <button class="menu-card-art" type="button" data-product="${safe(product.id)}" aria-label="Open ${safe(product.name)} details">
         <div class="art-paper-back" aria-hidden="true"></div>
         <svg class="art-ring-svg" viewBox="0 0 200 200" aria-hidden="true">
@@ -110,17 +114,33 @@ export class InteractiveMenu {
             <h3>${safe(product.name)}</h3>
           </div>
           <div class="menu-card-price">
-            <b>₹${formatINR(price)}</b>
-            ${offer ? `<del>₹${formatINR(product.price)}</del>` : product.mrp > product.price ? `<del>₹${formatINR(product.mrp)}</del>` : ''}
+            <b>₹${formatINR(offer ? price : product.price)}</b>
+            ${offer ? `<span class="price-catalog">Catalog ₹${formatINR(product.price)}</span>` : ''}
+            ${product.mrp > product.price ? `<del>MRP ₹${formatINR(product.mrp)}</del>` : ''}
           </div>
         </div>
 
         <p class="menu-card-desc">${safe(product.description || '')}</p>
 
-        ${product.rating ? `<div class="menu-card-rating"><span>${stars(product.rating)}</span> ${safe(product.rating)} / 5 · ${safe(product.reviews || 0)} reviews</div>` : ''}
+        ${benefits.length ? `<ul class="card-benefits" aria-label="Key benefits">${benefits.map(b => `<li>${safe(b)}</li>`).join('')}</ul>` : ''}
+
+        <dl class="card-specs">
+          ${product.ingredients ? `<div><dt>INGREDIENTS</dt><dd>${safe(product.ingredients)}</dd></div>` : ''}
+          ${product.serving ? `<div><dt>HOW TO SERVE</dt><dd>${safe(product.serving)}</dd></div>` : ''}
+        </dl>
+
+        ${faqs.length ? `<details class="card-faqs">
+          <summary>FAQS (${faqs.length}) — BREWING, CAFFEINE &amp; STORAGE</summary>
+          <div class="card-faq-list">${faqs.map(item => `<p><b>${safe(item.q)}</b><br>${safe(item.a)}</p>`).join('')}</div>
+        </details>` : ''}
+
+        ${reviews.length ? `<div class="card-reviews" aria-label="Customer reviews">
+          <div class="menu-card-rating"><span>${stars(product.rating)}</span> ${safe(product.rating)} / 5 · ${safe(product.reviews || 0)} reviews</div>
+          <div class="card-review-quotes">${reviews.slice(0, 2).map(r => `<blockquote><b>${safe(r.name)}</b> — “${safe(r.text)}”</blockquote>`).join('')}</div>
+        </div>` : ''}
 
         <div class="menu-card-actions">
-          <span class="menu-card-size">${safe(product.size || '')}${offer ? ` <em>${safe(offer.code)}</em>` : ''}</span>
+          <span class="menu-card-size">${safe(product.size || '')} <em>${safe(product.sourceFile || `${product.id}.json`)}</em></span>
           <button class="tactile-btn tactile-btn--espresso" type="button" data-add="${safe(product.id)}" aria-label="Add ${safe(product.name)} to cart">
             ADD TO CUP <span>+</span>
           </button>
@@ -196,12 +216,138 @@ export class InteractiveMenu {
 
     this.bagItemsEl.innerHTML = lines || '<p class="bag-empty">Your cup is empty. Add a cold brew six-pack to get started.</p>';
 
-    const subtotal = [...this.bag.entries()].reduce((sum, [id, row]) => {
+    const catalogSubtotal = [...this.bag.entries()].reduce((sum, [id, row]) => {
       const product = this.products.find(p => p.id === id);
-      return sum + (product ? this.productPrice(product).price * row.quantity : 0);
+      return sum + (product ? Number(product.price) * row.quantity : 0);
     }, 0);
-    this.bagSubtotalEl.textContent = `₹${formatINR(subtotal)}`;
+
+    const promoInput = document.getElementById('checkoutPromo');
+    const promoCode = String(promoInput?.value || '').trim().toUpperCase();
+    const matchedOffer = promoCode
+      ? this.offers.find(
+          o =>
+            String(o.code || '').toUpperCase() === promoCode &&
+            new Date(o.startsAt) <= this.offerPreviewTime &&
+            this.offerPreviewTime < new Date(o.endsAt)
+        )
+      : null;
+
+    const discountedTotal = [...this.bag.entries()].reduce((sum, [id, row]) => {
+      const product = this.products.find(p => p.id === id);
+      if (!product) return sum;
+      const eligible = matchedOffer && (matchedOffer.products || []).includes(id);
+      const unit = eligible
+        ? Math.round((Number(product.price) * (100 - Number(matchedOffer.discountPercent || 0))) / 100)
+        : Number(product.price);
+      return sum + unit * row.quantity;
+    }, 0);
+
+    const discountAmount = Math.max(0, catalogSubtotal - discountedTotal);
+    this.bagSubtotalEl.textContent = `₹${formatINR(catalogSubtotal)}`;
+
+    const discountRow = document.getElementById('bagDiscountRow');
+    const discountEl = document.getElementById('bagDiscount');
+    const appliedCodeEl = document.getElementById('bagAppliedCode');
+    const finalTotalEl = document.getElementById('bagFinalTotal');
+    if (discountRow && discountEl && appliedCodeEl) {
+      if (discountAmount > 0 && matchedOffer) {
+        appliedCodeEl.textContent = matchedOffer.code;
+        discountEl.textContent = `-₹${formatINR(discountAmount)}`;
+        discountRow.hidden = false;
+      } else {
+        discountRow.hidden = true;
+      }
+    }
+    if (finalTotalEl) finalTotalEl.textContent = `₹${formatINR(discountedTotal)}`;
+
+    const submitBtn = document.getElementById('placeOrderBtn');
+    if (submitBtn) submitBtn.disabled = count === 0;
     this.persistBag();
+  }
+
+  bindCheckout() {
+    const form = document.getElementById('checkoutForm');
+    const promoInput = document.getElementById('checkoutPromo');
+    const errorEl = document.getElementById('checkoutError');
+    const receiptEl = document.getElementById('checkoutReceipt');
+    if (!form) return;
+
+    promoInput?.addEventListener('input', () => this.updateBag());
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (errorEl) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+      if (receiptEl) {
+        receiptEl.hidden = true;
+        receiptEl.textContent = '';
+      }
+
+      const items = [...this.bag.entries()].map(([id, row]) => ({ id, quantity: row.quantity }));
+      if (!items.length) {
+        if (errorEl) {
+          errorEl.textContent = 'Add at least one pack to your cup before placing an order.';
+          errorEl.hidden = false;
+        }
+        return;
+      }
+
+      const submitBtn = document.getElementById('placeOrderBtn');
+      const originalLabel = submitBtn?.innerHTML || '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'VERIFYING OFFER & CREATING ORDER…';
+      }
+
+      try {
+        const payload = {
+          customer_name: document.getElementById('checkoutName')?.value || '',
+          customer_phone: document.getElementById('checkoutPhone')?.value || '',
+          pincode: document.getElementById('checkoutPincode')?.value || '',
+          promo_code: document.getElementById('checkoutPromo')?.value || '',
+          items
+        };
+
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (errorEl) {
+            errorEl.textContent = data.error || 'Could not place order. Check your details and retry.';
+            errorEl.hidden = false;
+          }
+          return;
+        }
+
+        const order = data.order;
+        this.bag.clear();
+        this.updateBag();
+        if (receiptEl && order) {
+          receiptEl.innerHTML = `
+            <strong>Order confirmed: <b>${safe(order.order_id)}</b></strong><br>
+            <span>${safe(order.items)} · PIN ${safe(order.pincode)}</span><br>
+            <span>Total paid: <b>₹${formatINR(order.total)}</b>${order.discount_total > 0 ? ` (saved ₹${formatINR(order.discount_total)} with <code>${safe(order.promo_code)}</code>)` : ''}</span>
+          `;
+          receiptEl.hidden = false;
+        }
+        this.toast(`Order ${order?.order_id || ''} placed!`);
+      } catch {
+        if (errorEl) {
+          errorEl.textContent = 'Network error while creating your order. Please try again.';
+          errorEl.hidden = false;
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.innerHTML = originalLabel;
+          submitBtn.disabled = this.bag.size === 0;
+        }
+      }
+    });
   }
 
   addToBag(productId, triggerEl) {
@@ -258,14 +404,22 @@ export class InteractiveMenu {
 
   async load() {
     try {
-      const [productRes, offerRes] = await Promise.all([
-        fetch('/data/products.json'),
+      const [classicRes, hazelnutRes, offerRes] = await Promise.all([
+        fetch('/data/products/classic-cold-brew.json'),
+        fetch('/data/products/hazelnut-cold-brew.json'),
         fetch('/data/offers.json')
       ]);
-      if (!productRes.ok || !offerRes.ok) throw new Error('Menu unavailable');
-      const [productData, offerData] = await Promise.all([productRes.json(), offerRes.json()]);
+      if (!offerRes.ok) throw new Error('Offers unavailable');
+      const offerData = await offerRes.json();
 
-      this.products = productData.products || [];
+      if (classicRes.ok && hazelnutRes.ok) {
+        this.products = [await classicRes.json(), await hazelnutRes.json()];
+      } else {
+        const productRes = await fetch('/data/products.json');
+        if (!productRes.ok) throw new Error('Menu unavailable');
+        this.products = (await productRes.json()).products || [];
+      }
+
       this.offers = offerData.offers || [];
 
       const currentOffer = this.offers.find(
@@ -277,6 +431,9 @@ export class InteractiveMenu {
         document.getElementById('offerCode').textContent = currentOffer.code;
         this.offerBannerEl.hidden = false;
         this.offerFallbackEl.hidden = true;
+
+        const promoInput = document.getElementById('checkoutPromo');
+        if (promoInput && !promoInput.value) promoInput.value = currentOffer.code;
 
         const hwBox = document.getElementById('handwrittenDiscount');
         const hwCode = document.getElementById('hwDiscountCode');

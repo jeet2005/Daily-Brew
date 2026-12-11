@@ -26,6 +26,8 @@
     </nav>
 
     <div class="nav-actions">
+      <span class="desk-role-pill" id="authRoleBadge" hidden></span>
+      <button type="button" class="desk-logout-btn" id="deskLogoutBtn" hidden>SIGN OUT</button>
       <span class="desk-status" id="storageStatus"><i></i> CHECKING STORAGE…</span>
     </div>
   </header>
@@ -40,11 +42,41 @@
       <div class="desk-stat">
         <span>DATASET</span>
         <b id="orderCount">—</b>
-        <small>orders loaded</small>
+        <small>orders matched</small>
       </div>
     </div>
 
-    <section class="desk-workspace" aria-label="Order search and ticket workspace">
+    <section class="desk-auth-gate" id="deskAuthGate" aria-labelledby="authTitle">
+      <div class="desk-auth-card">
+        <span class="eyebrow">AUTHENTICATED SUPPORT ACCESS · RBAC</span>
+        <h2 id="authTitle">Sign in to the <em>Order Desk.</em></h2>
+        <p>Customer phone numbers, order lookups, and support tickets require an authenticated <code>support</code> or <code>admin</code> session.</p>
+
+        <form id="deskLoginForm" class="desk-login-form" novalidate>
+          <div class="desk-login-row">
+            <div class="desk-field">
+              <label for="authUsername">Username</label>
+              <input id="authUsername" name="username" type="text" autocomplete="username" placeholder="support" required>
+            </div>
+            <div class="desk-field">
+              <label for="authPassword">Password</label>
+              <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </div>
+          </div>
+          <p id="authError" class="desk-auth-error" role="alert" hidden></p>
+          <div class="desk-auth-actions">
+            <button type="submit" class="button">SIGN IN <span>↗</span></button>
+            <div id="demoAuthButtons" class="demo-auth-buttons" hidden>
+              <button type="button" class="demo-role-btn" data-demo-user="support" data-demo-pass="brew-desk-demo">Demo Support</button>
+              <button type="button" class="demo-role-btn" data-demo-user="admin" data-demo-pass="brew-admin-demo">Demo Admin</button>
+              <button type="button" class="demo-role-btn" data-demo-user="customer" data-demo-pass="brew-sip-demo">Demo Customer (403 check)</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="desk-workspace" id="deskWorkspace" aria-label="Order search and ticket workspace" hidden>
       <aside class="order-panel">
         <div class="panel-heading">
           <div>
@@ -63,10 +95,12 @@
         <p class="search-hint">Search by phone (+91 supported), customer name, order ID, or tracking AWB.</p>
 
         <div class="order-list" id="orderList" aria-live="polite"></div>
+        <button type="button" id="loadMoreOrdersBtn" class="load-more-btn" hidden>LOAD MORE ORDERS ↓</button>
 
         <div class="ticket-queue">
           <div class="eyebrow">OPEN CUSTOMER TICKETS</div>
           <div id="ticketQueue" aria-live="polite"></div>
+          <button type="button" id="loadMoreTicketsBtn" class="load-more-btn" hidden>LOAD MORE TICKETS ↓</button>
         </div>
       </aside>
 

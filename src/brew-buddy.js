@@ -1,12 +1,14 @@
 const kb = require('./knowledge');
 const { callGroq, pricing } = require('./groq');
 
-const SAFETY = 'You are Brew Buddy, a friendly Daily Brew customer assistant. Answer only from the supplied knowledge entries. Do not add facts. Never give medical advice; for health questions, only say to consult a doctor. Be polite and empathetic with complaints. Politely refuse unrelated questions and offer support. Match the customer’s language style; if the customer writes Hinglish, reply in Hinglish.';
+const SAFETY = 'You are Brew Buddy, a friendly Daily Brew customer assistant. Answer ONLY from the supplied knowledge entries without adding facts. Never give medical advice; for health questions, only say to consult a doctor. Be polite and empathetic with complaints. Politely refuse unrelated questions and offer support. Strictly obey the requested Response Language without switching scripts or languages.';
 const STOP = new Set('a an and are as at be by can do for from how i in is it me my of on or our the this to we what when where with you your'.split(' '));
 const HEALTH = /pregnan|medical|heart|medication|medicine|blood pressure|health|safe for me/i;
 const ORDER = /\b(order|parcel|package|tracking|awb)\b|mera order|order kahan|kahan hai/i;
 const OFF_TOPIC = /\b(ipl|cricket|weather|politics|president|stock price)\b/i;
 const ANGRY = /\b(disgusting|furious|angry|terrible|worst|unacceptable|refund now|useless)\b/i;
+const HINGLISH_RE = /\b(kya|kaise|kitne|kithne|kitna|kitni|hai|hain|mera|meri|kahan|chalega|ghar|mein|din|batao|chahiye|nahi|karo|kyun|kyon|banate|piyein|milega|milegi)\b/i;
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const CONFIDENCE_THRESHOLD = 0.15;
 function terms(s) { return (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).filter(x => x.length > 1 && !STOP.has(x)); }
 
@@ -40,13 +42,24 @@ function retrieve(question, limit = 3) {
 }
 function isOrderStatus(question) { return ORDER.test(question) && /where|status|track|kahan|mera|hasn't arrived|not arrived|late/i.test(question); }
 function isStaleTracking(question) { return /track|tracking|awb/i.test(question) && /not updated|hasn't updated|not moved|no update|stale/i.test(question); }
-function languageStyle(question) { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar|mein|din)\b/i.test(question) ? 'Hinglish (Hindi written in Latin script)' : 'the same language and style as the customer'; }
-function isHinglish(question) { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar|mein|din)\b/i.test(question); }
+function detectLanguage(question) {
+  const s = String(question || '');
+  if (DEVANAGARI_RE.test(s)) return 'devanagari';
+  if (HINGLISH_RE.test(s)) return 'hinglish';
+  return 'english';
+}
+function isHinglish(question) { return detectLanguage(question) === 'hinglish'; }
+function languageStyle(question) {
+  const lang = detectLanguage(question);
+  if (lang === 'hinglish') return 'Hinglish ONLY (write Hindi in Latin/English alphabet only; do NOT use Devanagari script)';
+  if (lang === 'devanagari') return 'Hindi (Devanagari script) matching the customer';
+  return 'English ONLY (write strictly in standard English; do NOT use Hindi, Hinglish, or Devanagari script)';
+}
 function orderReply(question='') { return isHinglish(question) ? 'Main yahan live order tracking nahi dekh sakta. Kripya apna order number share karein; hamari support team latest status check kar degi.' : 'I can’t access live order tracking here. Please share your order number with our support team, and they can check the latest status.'; }
 function staleTrackingReply(question='') { return isHinglish(question) ? 'Main live tracking nahi dekh sakta. Agar 3 business days se zyada update nahi aaya hai, kripya apna order number support team ko bhejein.' : 'I can’t see live tracking here. If tracking has not updated for more than 3 business days, please share your order number with support so they can check it.'; }
-function angryReply() { return 'I’m sorry this has been frustrating. Please share your order number and a brief description of what went wrong so our support team can help.'; }
-function fallbackReply() { return 'I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.'; }
-function safetyReply(question='') { return /\b(kya|kaise|kitne|hai|hain|mera|meri|kahan|chalega|ghar)\b/i.test(question) ? 'Main health ya caffeine safety ke baare mein medical salah nahi de sakta. Kripya apne doctor se poochhein.' : 'I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.'; }
+function angryReply(question='') { return isHinglish(question) ? 'Mujhe khed hai ki aapko pareshani hui. Kripya apna order number aur problem ki details share karein taaki hamari support team madad kar sake.' : 'I’m sorry this has been frustrating. Please share your order number and a brief description of what went wrong so our support team can help.'; }
+function fallbackReply(question='') { return isHinglish(question) ? 'Is baare mein mere paas poori jaankari nahi hai. Main aapko Daily Brew support team se connect kar sakta hoon.' : 'I’m not sure about that from the information I have. I can connect you with Daily Brew support for help.'; }
+function safetyReply(question='') { return isHinglish(question) ? 'Main health ya caffeine safety ke baare mein medical salah nahi de sakta. Kripya apne doctor se poochhein.' : 'I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation.'; }
 function shouldAbstain(question) { return /roast date|most recent coffee bag|my latest bag|customer.s account detail/i.test(question); }
 async function answer(question, options = {}) {
   const q = String(question).trim();
@@ -55,22 +68,22 @@ async function answer(question, options = {}) {
   if (isStaleTracking(q)) return { answer: staleTrackingReply(q), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'stale-tracking-skip-llm' };
   if (isOrderStatus(q)) return { answer: orderReply(q), sources: ['kb-004','kb-014'], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'order-skip-llm' };
   if (OFF_TOPIC.test(q)) return { answer: 'I can help with Daily Brew coffee and orders, but I don’t have reliable information about that topic. Would you like help with anything from our menu or support team?', sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'off-topic-refusal' };
-  if (ANGRY.test(q)) return { answer: angryReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'empathetic-support-handoff' };
-  if (shouldAbstain(q)) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
+  if (ANGRY.test(q)) return { answer: angryReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'empathetic-support-handoff' };
+  if (shouldAbstain(q)) return { answer: fallbackReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
   const hits = retrieve(q, 3);
-  if (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD) return { answer: fallbackReply(), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
+  if (!hits.length || hits[0].score < CONFIDENCE_THRESHOLD) return { answer: fallbackReply(q), sources: [], input_tokens: 0, output_tokens: 0, latency_s: (performance.now()-start)/1000, route: 'low-confidence' };
   const forcedHealth = HEALTH.test(q);
   const promptContext = hits.map(e => `${e.id} (${e.topic}): ${e.text}`).join('\n');
-  const user = `Customer language style: ${languageStyle(q)}.\nUse only these knowledge entries:\n${promptContext}\n\nCustomer question: ${q}`;
+  const user = `Response Language: ${languageStyle(q)}.\nUse only these knowledge entries:\n${promptContext}\n\nCustomer question: ${q}`;
   const provider = options.call || (args => callGroq(args));
   const modelId = options.model || pricing.models.mine.id;
   const result = !options.call && !process.env.GROQ_API_KEY ? {answer:hits[0].text,input_tokens:0,output_tokens:0,model:'local-fallback'} : await provider({ model: modelId, messages: [{role:'system',content:SAFETY}, {role:'user',content:user}] });
   let response=forcedHealth?safetyReply(q):result.answer;
   return { answer: response, sources: hits.map(x => x.id), input_tokens: result.input_tokens, output_tokens: result.output_tokens, latency_s: (performance.now()-start)/1000, route: forcedHealth ? 'health-safety' : ANGRY.test(q) ? 'empathetic-llm' : result.model==='local-fallback'?'retrieval-local-no-key':'retrieval-llm', model:result.model || modelId };
 }
-function loadAll() { return kb.map(e => `${e.id} [${e.topic}; aliases: ${(e.aliases||[]).join(', ')}] ${e.text}`).join('\n'); }
+function loadAll() { return kb.map(e => `${e.id} (${e.topic}): ${e.text}`).join('\n'); }
 const BASELINE_SYSTEM_PROMPT = `${SAFETY}\nUse the complete Daily Brew knowledge base supplied in every request.`;
-function baselinePrompt(question) { return `KNOWLEDGE BASE:\n${loadAll()}\n\nCustomer language style: ${languageStyle(question)}.\nCustomer question: ${question}`; }
+function baselinePrompt(question) { return `KNOWLEDGE BASE:\n${loadAll()}\n\nResponse Language: ${languageStyle(question)}.\nCustomer question: ${question}`; }
 async function answerBaseline(question, options = {}) {
   const start=performance.now();
   const provider=options.call || (args=>callGroq(args));
@@ -82,4 +95,4 @@ async function answerBaseline(question, options = {}) {
   if(ANGRY.test(question) && !/sorry|apolog/i.test(response)) response=`I’m sorry this has been frustrating. ${response}`;
   return {answer:response,input_tokens:result.input_tokens,output_tokens:result.output_tokens,latency_s:(performance.now()-start)/1000,route:'full-kb-llm',model:result.model||modelId};
 }
-module.exports={SAFETY,CONFIDENCE_THRESHOLD,retrieve,answer,answerBaseline,baselinePrompt,loadAll,isOrderStatus,isStaleTracking,HEALTH,OFF_TOPIC};
+module.exports={SAFETY,CONFIDENCE_THRESHOLD,retrieve,answer,answerBaseline,baselinePrompt,loadAll,isOrderStatus,isStaleTracking,detectLanguage,isHinglish,languageStyle,HEALTH,OFF_TOPIC};

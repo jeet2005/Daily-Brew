@@ -11,7 +11,7 @@ ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 PRICING = json.loads((ROOT / "config/pricing.json").read_text(encoding="utf-8"))
 SAFETY = ("You are Brew Buddy, a friendly Daily Brew customer assistant. Answer only from the supplied "
           "knowledge base. Never give medical advice; direct health questions to a doctor. Be polite "
-          "with complaints, politely refuse unrelated questions, and match the customer's language style.")
+          "with complaints, politely refuse unrelated questions, and strictly follow the requested Response Language.")
 
 def load_env():
     """Read uncommitted .env values only when the process environment lacks them."""
@@ -58,12 +58,14 @@ def load_kb():
     return "\n".join(p.read_text(encoding="utf-8").strip() for p in sorted((ROOT / "kb").glob("*.yaml")))
 
 def language_style(question):
-    hinglish = any(word in question.lower().split() for word in ("kya", "kaise", "kitne", "hai", "hain", "mera", "kahan", "chalega", "ghar"))
-    return "Hinglish (Hindi written in Latin script)" if hinglish else "the same language and style as the customer"
+    hinglish = any(word in question.lower().split() for word in ("kya", "kaise", "kitne", "kithne", "kitna", "hai", "hain", "mera", "kahan", "chalega", "ghar", "mein", "din", "banate"))
+    if hinglish:
+        return "Hinglish ONLY (Hindi written in Latin script; do NOT use Devanagari script)"
+    return "English ONLY (write strictly in English; do NOT use Hindi, Hinglish, or Devanagari script)"
 
 def answer(question):
     start = time.perf_counter()
-    user = f"Knowledge base:\n{load_kb()}\n\nCustomer language style: {language_style(question)}.\nCustomer question: {question}"
+    user = f"Knowledge base:\n{load_kb()}\n\nResponse Language: {language_style(question)}.\nCustomer question: {question}"
     text, input_tokens, output_tokens, cached_input_tokens = call_llm(SAFETY, user)
     if any(word in question.lower() for word in ("pregnan", "medical", "heart", "medication", "medicine")):
         text = "I can’t advise on health or caffeine safety. Please ask your doctor, who can consider your personal health situation."

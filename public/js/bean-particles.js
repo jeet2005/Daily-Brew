@@ -13,6 +13,7 @@ export class BeanParticleSystem {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.poolSize = 84;
     this.pool = Array.from({ length: this.poolSize }, () => ({ active: false }));
+    this.cupSpillBeans = [];
     this.rafId = 0;
     this.lastFrame = performance.now();
 
@@ -176,6 +177,29 @@ export class BeanParticleSystem {
   }
 
   /**
+   * Cup click: transfers all real cup beans directly onto the full-viewport physics layer
+   * so they spill edge-to-edge across the entire page without bouncing inside a small div.
+   */
+  spillFullPage(exportedBeans = []) {
+    if (this.reducedMotion || !Array.isArray(exportedBeans) || !exportedBeans.length) return;
+    for (const b of exportedBeans) {
+      this.cupSpillBeans.push({
+        x: b.x,
+        y: b.y,
+        vx: b.vx,
+        vy: b.vy,
+        rot: b.rot,
+        rotVel: b.rotVel,
+        scale: b.scale,
+        sprite: b.sprite,
+        life: 0,
+        maxLife: 2.3 + Math.random() * 0.9
+      });
+    }
+    this.ensureRunning();
+  }
+
+  /**
    * Brew Buddy interaction: playful asymmetric tumble around the mascot.
    */
   orbit(x, y, radius = 84, count = 9) {
@@ -297,6 +321,40 @@ export class BeanParticleSystem {
       // Settle smoothly before fading gently near the very end of lifespan
       const alpha = t < 0.08 ? t / 0.08 : t > 0.76 ? Math.max(0, (1 - t) / 0.24) : 1;
       drawRealisticBean(ctx, p.sprite, p.x, p.y, p.scale, p.rot, alpha);
+    }
+
+    // Full-page cup spill beans (gravity, full-viewport floor bounce, never returning)
+    const g = 1480;
+    for (let i = this.cupSpillBeans.length - 1; i >= 0; i--) {
+      const b = this.cupSpillBeans[i];
+      b.life += dt;
+      if (b.life >= b.maxLife) {
+        this.cupSpillBeans.splice(i, 1);
+        continue;
+      }
+      anyActive = true;
+      b.vy += g * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.rot += b.rotVel * dt;
+
+      const floorY = this.h - 14;
+      if (b.y > floorY) {
+        b.y = floorY;
+        if (Math.abs(b.vy) > 65) {
+          b.vy *= -0.4;
+          b.vx *= 0.84;
+          b.rotVel *= 0.78;
+        } else {
+          b.vy = 0;
+          b.vx *= 0.9;
+          b.rotVel *= 0.82;
+        }
+      }
+
+      const fadeStart = b.maxLife - 0.65;
+      const alpha = b.life > fadeStart ? Math.max(0, 1 - (b.life - fadeStart) / 0.65) : 1;
+      drawRealisticBean(ctx, b.sprite, b.x, b.y, b.scale, b.rot, alpha);
     }
 
     return anyActive;

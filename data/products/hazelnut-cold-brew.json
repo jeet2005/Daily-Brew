@@ -1,0 +1,52 @@
+{
+  "id": "hazelnut-cold-brew-6",
+  "name": "Daily Brew Hazelnut Cold Brew",
+  "subtitle": "Your coffee break, with a nutty twist.",
+  "size": "200 ml × 6 pack",
+  "price": 570,
+  "mrp": 630,
+  "rating": 4.7,
+  "reviews": 142,
+  "image": "/assets/hazelnut-cold-brew.jpg",
+  "sourceFile": "hazelnut-cold-brew.json",
+  "description": "A silky cold brew with a toasted hazelnut finish. Keep refrigerated, pour cold, and check the bottle label for full allergen details.",
+  "benefits": [
+    "12-hour slow-steeped arabica base",
+    "Toasted hazelnut aroma with zero heavy syrup",
+    "Ready-to-drink six-pack for afternoon chill"
+  ],
+  "ingredients": "Brewed arabica coffee, filtered water, natural hazelnut flavoring (see bottle label for allergen details).",
+  "serving": "Shake gently and pour 200 ml chilled over ice. Pairs well with cold milk or oat milk.",
+  "faqs": [
+    {
+      "q": "How should I serve it?",
+      "a": "Serve chilled over ice, straight or with a splash of milk."
+    },
+    {
+      "q": "Does it contain nuts or allergens?",
+      "a": "Check the package ingredient and allergen label before drinking."
+    },
+    {
+      "q": "How long does it last after opening?",
+      "a": "Keep refrigerated at 2–6°C and finish within 7 days."
+    },
+    {
+      "q": "Is it ready to drink?",
+      "a": "Yes — shake gently and pour chilled over ice."
+    }
+  ],
+  "reviewsPreview": [
+    {
+      "name": "Rhea M.",
+      "rating": 5,
+      "title": "A fun afternoon cup",
+      "text": "Nice nutty flavor over ice for an easy afternoon coffee."
+    },
+    {
+      "name": "Kabir T.",
+      "rating": 4,
+      "title": "Convenient and smooth",
+      "text": "Handy bottles for the fridge; smooth taste without artificial sweetness."
+    }
+  ]
+}

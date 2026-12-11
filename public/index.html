@@ -75,7 +75,7 @@
     <!-- PART 2: DISTINCT HOME HERO SECTION (Giant Bean-Made Coffee Cup + Handwritten Discount Reveal) -->
     <section class="home-hero" id="home" aria-labelledby="homeTitle">
       <div class="section-shell home-hero-grid">
-        <div class="home-cup-stage" id="homeCupStage" aria-label="Interactive coffee bean cup — click to scatter beans and reveal discount code">
+        <div class="home-cup-stage" id="homeCupStage" role="region" aria-label="Interactive coffee bean cup — click to scatter beans and reveal discount code">
           <!-- Handwritten Discount SVG sitting cleanly behind the bean cup -->
           <div class="handwritten-discount" id="handwrittenDiscount" hidden>
             <svg viewBox="0 0 420 260" class="handwritten-svg" aria-label="Handwritten discount code">
@@ -257,10 +257,40 @@
       <button class="bag-close" id="bagClose" type="button" aria-label="Close cart">×</button>
     </div>
     <div id="bagItems" class="bag-items"></div>
-    <div class="bag-summary">
-      <div><span>SUBTOTAL</span><b id="bagSubtotal">₹0</b></div>
-      <p>Online checkout isn’t connected in this demo yet. Your cart is saved for this visit.</p>
-      <a href="/support.html">NEED HELP WITH AN ORDER? VISIT SUPPORT ↗</a>
+    <div class="bag-summary" id="bagSummary">
+      <div class="bag-total-rows">
+        <div class="bag-total-line"><span>CATALOG SUBTOTAL</span><b id="bagSubtotal">₹0</b></div>
+        <div class="bag-total-line bag-discount-line" id="bagDiscountRow" hidden><span>OFFER DISCOUNT (<code id="bagAppliedCode">BREW15</code>)</span><b id="bagDiscount">-₹0</b></div>
+        <div class="bag-total-line bag-final-line"><span>PAYABLE TOTAL</span><b id="bagFinalTotal">₹0</b></div>
+      </div>
+
+      <form id="checkoutForm" class="checkout-form" novalidate>
+        <div class="checkout-row">
+          <div class="checkout-field">
+            <label for="checkoutName">Full Name</label>
+            <input id="checkoutName" name="customer_name" type="text" placeholder="Asha R" autocomplete="name" required>
+          </div>
+          <div class="checkout-field">
+            <label for="checkoutPhone">Phone (+91 / 10 digits)</label>
+            <input id="checkoutPhone" name="customer_phone" type="tel" placeholder="9876500099" autocomplete="tel" required>
+          </div>
+        </div>
+        <div class="checkout-row">
+          <div class="checkout-field">
+            <label for="checkoutPincode">Delivery PIN</label>
+            <input id="checkoutPincode" name="pincode" type="text" inputmode="numeric" maxlength="6" placeholder="560034" required>
+          </div>
+          <div class="checkout-field">
+            <label for="checkoutPromo">Promo Code</label>
+            <input id="checkoutPromo" name="promo_code" type="text" placeholder="BREW15" autocomplete="off">
+          </div>
+        </div>
+        <p id="checkoutError" class="checkout-error" role="alert" hidden></p>
+        <button id="placeOrderBtn" type="submit" class="tactile-btn tactile-btn--espresso checkout-submit-btn">PLACE ORDER · SERVER VERIFIED <span>↗</span></button>
+      </form>
+
+      <div id="checkoutReceipt" class="checkout-receipt" role="status" aria-live="polite" hidden></div>
+      <a href="/support.html" class="bag-support-link">NEED HELP WITH AN ORDER? VISIT SUPPORT DESK ↗</a>
     </div>
   </dialog>
 

@@ -2,9 +2,12 @@ const $ = selector => document.querySelector(selector);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 let allOrders = [];
-let initialOrders = [];
+let ordersPage = { has_more: false, next_cursor: null, total: 0 };
+let activeQuery = '';
 let tickets = [];
 let ticketCases = [];
+let ticketsPage = { has_more: false, next_cursor: null, total: 0 };
+let currentUser = null;
 
 function showToast(message) {
   const toast = $('#toast');
@@ -22,7 +25,7 @@ function flagsFor(order) {
   return Array.isArray(order.flags) ? order.flags : [];
 }
 
-function renderList(query = '') {
+function renderList(query = activeQuery) {
   const term = query.trim().toLowerCase();
   const normalizedPhone = term.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
   const rows = allOrders
@@ -47,8 +50,16 @@ function renderList(query = '') {
         .join('')
     : '<div class="no-results">No orders found. Try a phone number, customer name, order ID, or AWB.</div>';
 
-  $('#queueCount').textContent = `${tickets.filter(t => t.status === 'open').length} OPEN`;
-  $('#orderCount').textContent = allOrders.length.toLocaleString('en-IN');
+  const openTotal = ticketsPage.total || tickets.filter(t => t.status === 'open').length;
+  $('#queueCount').textContent = `${openTotal} OPEN`;
+  const totalOrders = Number.isFinite(ordersPage.total) && ordersPage.total > 0 ? ordersPage.total : allOrders.length;
+  $('#orderCount').textContent = totalOrders.toLocaleString('en-IN');
+
+  const moreOrdersBtn = $('#loadMoreOrdersBtn');
+  if (moreOrdersBtn) {
+    moreOrdersBtn.hidden = !ordersPage.has_more;
+    moreOrdersBtn.disabled = false;
+  }
 }
 
 function renderTicketQueue() {
@@ -65,6 +76,12 @@ function renderTicketQueue() {
         })
         .join('')
     : '<p class="no-results">No open tickets.</p>';
+
+  const moreTicketsBtn = $('#loadMoreTicketsBtn');
+  if (moreTicketsBtn) {
+    moreTicketsBtn.hidden = !ticketsPage.has_more;
+    moreTicketsBtn.disabled = false;
+  }
 }
 
 function replyFor(order, ticket) {
@@ -89,30 +106,62 @@ function replyFor(order, ticket) {
   return `Order ${order.order_id} is currently ${order.status}. Please check with support for the next update.`;
 }
 
-function bindCopy() {
+function bindCaseActions(ticket) {
   const button = $('#copyReply');
-  if (!button) return;
-  button.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($('#suggestedReply').value);
-    } catch {
-      $('#suggestedReply').select();
-      document.execCommand('copy');
-    }
-    showToast('Reply copied. Ready for human review.');
-  };
+  if (button) {
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($('#suggestedReply').value);
+      } catch {
+        $('#suggestedReply').select();
+        document.execCommand('copy');
+      }
+      showToast('Reply copied. Ready for human review.');
+    };
+  }
+
+  const toggleBtn = $('#toggleTicketStatus');
+  if (toggleBtn && ticket?.ticket_id && ticket.ticket_id !== 'No open ticket') {
+    toggleBtn.onclick = async () => {
+      const nextStatus = ticket.status === 'resolved' ? 'open' : 'resolved';
+      toggleBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/tickets/${encodeURIComponent(ticket.ticket_id)}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          showToast(data.error || 'Unable to update ticket status.');
+          return;
+        }
+        showToast(`Ticket ${ticket.ticket_id} marked ${nextStatus}.`);
+        await loadWorkspaceData();
+      } catch {
+        showToast('Could not update ticket status.');
+      } finally {
+        toggleBtn.disabled = false;
+      }
+    };
+  }
 }
 
 function drawTicketCase(ticketCase) {
   const { ticket, latest_order: order } = ticketCase;
+  const resolveBtnHtml =
+    ticket?.ticket_id && ticket.ticket_id !== 'No open ticket'
+      ? `<button id="toggleTicketStatus" class="button button--secondary" type="button">${ticket.status === 'resolved' ? 'REOPEN TICKET' : 'MARK RESOLVED'}</button>`
+      : '';
+
   if (!order) {
     $('#casePanel').innerHTML = `<div class="case-content">
       <div class="case-top"><div><span class="eyebrow">OPEN SUPPORT TICKET · ${safe(ticket.ticket_id)}</span><h2>No matching order<small>${safe(ticket.customer_phone)}</small></h2></div></div>
       <div class="case-tags">${(ticketCase.flags || []).map(f => `<span class="case-tag attention">${safe(f.toUpperCase())}</span>`).join('')}</div>
       <div class="ticket-card"><div><span class="eyebrow">${safe(ticket.channel.toUpperCase())} · ${safe(ticket.created_at)}</span><p>“${safe(ticket.message)}”</p></div></div>
-      <div class="reply-card"><div class="reply-heading"><div><span class="eyebrow">SUGGESTED REPLY</span><small>Confirm the order details before taking action.</small></div></div><textarea id="suggestedReply" rows="4">${safe(ticketCase.suggested_reply)}</textarea><div class="reply-actions"><span>Review before sending.</span><button id="copyReply" class="button">COPY REPLY ↗</button></div></div>
+      <div class="reply-card"><div class="reply-heading"><div><span class="eyebrow">SUGGESTED REPLY</span><small>Confirm the order details before taking action.</small></div></div><textarea id="suggestedReply" rows="4" aria-label="Suggested customer reply">${safe(ticketCase.suggested_reply)}</textarea><div class="reply-actions"><span>Review before sending.</span><div class="reply-action-btns">${resolveBtnHtml}<button id="copyReply" class="button" type="button">COPY REPLY ↗</button></div></div></div>
     </div>`;
-    bindCopy();
+    bindCaseActions(ticket);
     return;
   }
 
@@ -132,14 +181,14 @@ function drawTicketCase(ticketCase) {
       <div class="case-fact"><span>LATEST ORDER · PLACED</span><b>${new Date(order.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</b></div>
       <div class="case-fact"><span>COURIER / AWB</span><b>${order.courier ? `${safe(order.courier)} · ${safe(order.awb || 'AWB pending')}` : 'Not dispatched yet'}</b></div>
       <div class="case-fact"><span>DELIVERY PIN</span><b>${safe(order.pincode)}</b></div>
-      <div class="case-fact"><span>ORDER TOTAL</span><b>₹${Number(order.total).toLocaleString('en-IN')}</b></div>
+      <div class="case-fact"><span>ORDER TOTAL</span><b>₹${Number(order.total).toLocaleString('en-IN')}${order.promo_code ? ` <small>(${safe(order.promo_code)})</small>` : ''}</b></div>
     </div>
     <div class="timeline"><span class="eyebrow">ORDER AT A GLANCE</span><div class="timeline-line"><i class="done"></i><span>Order placed <small>${new Date(order.created_at).toLocaleDateString('en-IN')}</small></span><i class="${['packed', 'shipped', 'delivered', 'returned'].includes(order.status) ? 'done' : ''}"></i><span>Being prepared <small>Every order, with care</small></span><i class="${['shipped', 'delivered', 'returned'].includes(order.status) ? 'done' : ''}"></i><span>${order.status === 'returned' ? 'Return in progress' : 'On its way'} <small>${safe(order.courier || 'Tracking follows dispatch')}</small></span></div></div>
     <div class="ticket-card"><div><span class="eyebrow">CUSTOMER MESSAGE · ${safe(ticket.channel.toUpperCase())}</span><p>“${safe(ticket.message)}”</p></div><span>${safe(ticket.ticket_id)} · ${new Date(ticket.created_at).toLocaleDateString('en-IN')}</span></div>
-    <div class="reply-card"><div class="reply-heading"><div><span class="eyebrow">SUGGESTED REPLY</span><small>Written from the latest order status. Edit before copying.</small></div><span class="reply-spark">✳</span></div><textarea id="suggestedReply" rows="4">${safe(reply)}</textarea><div class="reply-actions"><span>Review before sending to the customer.</span><button id="copyReply" class="button">COPY REPLY <span>↗</span></button></div></div>
+    <div class="reply-card"><div class="reply-heading"><div><span class="eyebrow">SUGGESTED REPLY</span><small>Written from the latest order status. Edit before copying.</small></div><span class="reply-spark">✳</span></div><textarea id="suggestedReply" rows="4" aria-label="Suggested customer reply">${safe(reply)}</textarea><div class="reply-actions"><span>Review before sending to the customer.</span><div class="reply-action-btns">${resolveBtnHtml}<button id="copyReply" class="button" type="button">COPY REPLY <span>↗</span></button></div></div></div>
     <div class="case-foot">${late ? 'LATE SHIPMENT FLAG · ' : ''}CUSTOMER DETAILS ARE SYNTHETIC DEMO DATA · REPLIES ARE NEVER SENT AUTOMATICALLY.</div>
   </div>`;
-  bindCopy();
+  bindCaseActions(ticket);
 }
 
 function drawOrder(orderId) {
@@ -162,40 +211,184 @@ function drawOrder(orderId) {
   });
 }
 
-async function runServerSearch(query) {
+async function fetchOrdersPage({ query = activeQuery, cursor = null, append = false } = {}) {
+  const params = new URLSearchParams({ limit: '25' });
+  if (query) params.set('q', query);
+  if (cursor) params.set('cursor', cursor);
+
+  const res = await fetch(`/api/orders?${params.toString()}`);
+  if (res.status === 401 || res.status === 403) {
+    showAuthGate(res.status === 403 ? 'Your account role does not have support access.' : '');
+    return;
+  }
+  if (!res.ok) return;
+  const data = await res.json();
+  if (Array.isArray(data.orders)) {
+    allOrders = append ? [...allOrders, ...data.orders] : data.orders;
+    ordersPage = data.page || { has_more: false, next_cursor: null, total: allOrders.length };
+    renderList(query);
+  }
+}
+
+async function fetchTicketsPage({ cursor = null, append = false } = {}) {
+  const params = new URLSearchParams({ limit: '25' });
+  if (cursor) params.set('cursor', cursor);
+
+  const res = await fetch(`/api/tickets?${params.toString()}`);
+  if (res.status === 401 || res.status === 403) {
+    showAuthGate(res.status === 403 ? 'Role "customer" cannot access internal support tickets (403 Forbidden).' : '');
+    return false;
+  }
+  if (!res.ok) return false;
+  const queue = await res.json();
+  tickets = queue.tickets || [];
+  ticketCases = append ? [...ticketCases, ...(queue.cases || [])] : (queue.cases || []);
+  ticketsPage = queue.page || { has_more: false, next_cursor: null, total: tickets.length };
+  renderTicketQueue();
+  return true;
+}
+
+function showAuthGate(message = '') {
+  $('#deskAuthGate').hidden = false;
+  $('#deskWorkspace').hidden = true;
+  if (currentUser) {
+    $('#authRoleBadge').textContent = `${String(currentUser.role || '').toUpperCase()} · ${currentUser.username}`;
+    $('#authRoleBadge').hidden = false;
+    $('#deskLogoutBtn').hidden = false;
+  } else {
+    $('#authRoleBadge').hidden = true;
+    $('#deskLogoutBtn').hidden = true;
+  }
+  const errEl = $('#authError');
+  if (message) {
+    errEl.textContent = message;
+    errEl.hidden = false;
+  } else {
+    errEl.hidden = true;
+  }
+}
+
+async function loadWorkspaceData() {
+  activeQuery = $('#orderQuery')?.value.trim() || '';
   try {
-    const res = await fetch(`/api/orders?q=${encodeURIComponent(query)}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (Array.isArray(data.orders)) {
-      allOrders = data.orders;
-      renderList(query);
+    const [ordersRes, ticketsRes] = await Promise.all([
+      fetch(`/api/orders?limit=25${activeQuery ? `&q=${encodeURIComponent(activeQuery)}` : ''}`),
+      fetch('/api/tickets?limit=25')
+    ]);
+    if (ordersRes.status === 401 || ticketsRes.status === 401) {
+      showAuthGate('');
+      return;
     }
-  } catch {}
+    if (ticketsRes.status === 403 || ordersRes.status === 403) {
+      showAuthGate(`Signed in as "${currentUser?.role || 'customer'}" — support or admin role required for the Order Desk.`);
+      return;
+    }
+    if (!ordersRes.ok || !ticketsRes.ok) throw new Error('API unavailable');
+
+    const ordersData = await ordersRes.json();
+    const queueData = await ticketsRes.json();
+    allOrders = ordersData.orders || [];
+    ordersPage = ordersData.page || { has_more: false, next_cursor: null, total: allOrders.length };
+    tickets = queueData.tickets || [];
+    ticketCases = queueData.cases || [];
+    ticketsPage = queueData.page || { has_more: false, next_cursor: null, total: tickets.length };
+
+    $('#deskAuthGate').hidden = true;
+    $('#deskWorkspace').hidden = false;
+
+    renderList();
+    renderTicketQueue();
+    if (ticketCases[0]) drawTicketCase(ticketCases[0]);
+    else if (allOrders[0]) drawOrder(allOrders[0].order_id);
+  } catch {
+    $('#orderList').innerHTML = '<div class="no-results">Could not load orders. Refresh the page to try again.</div>';
+  }
 }
 
 $('#searchForm').addEventListener('submit', e => {
   e.preventDefault();
-  const q = $('#orderQuery').value.trim();
-  renderList(q);
-  runServerSearch(q);
+  activeQuery = $('#orderQuery').value.trim();
+  ordersPage = { has_more: false, next_cursor: null, total: ordersPage.total };
+  fetchOrdersPage({ query: activeQuery, cursor: null, append: false });
 });
 
 $('#orderQuery').addEventListener('input', () => {
-  const q = $('#orderQuery').value;
-  if (!q.trim() && initialOrders.length) allOrders = initialOrders;
+  const q = $('#orderQuery').value.trim();
+  if (!q && activeQuery) {
+    activeQuery = '';
+    fetchOrdersPage({ query: '', cursor: null, append: false });
+    return;
+  }
   renderList(q);
 });
+
+$('#loadMoreOrdersBtn')?.addEventListener('click', () => {
+  if (!ordersPage.next_cursor) return;
+  $('#loadMoreOrdersBtn').disabled = true;
+  fetchOrdersPage({ query: activeQuery, cursor: ordersPage.next_cursor, append: true });
+});
+
+$('#loadMoreTicketsBtn')?.addEventListener('click', () => {
+  if (!ticketsPage.next_cursor) return;
+  $('#loadMoreTicketsBtn').disabled = true;
+  fetchTicketsPage({ cursor: ticketsPage.next_cursor, append: true });
+});
+
 $('#orderList').addEventListener('click', e => {
   const button = e.target.closest('[data-order]');
   if (button) drawOrder(button.dataset.order);
 });
+
 $('#ticketQueue').addEventListener('click', e => {
   const button = e.target.closest('[data-case]');
   if (button) {
     const found = ticketCases.find(c => c.ticket.ticket_id === button.dataset.case);
     if (found) drawTicketCase(found);
   }
+});
+
+async function submitLogin(username, password) {
+  const errEl = $('#authError');
+  errEl.hidden = true;
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    errEl.textContent = data.error || 'Sign-in failed.';
+    errEl.hidden = false;
+    return;
+  }
+  currentUser = data.user;
+  $('#authRoleBadge').textContent = `${String(currentUser.role || '').toUpperCase()} · ${currentUser.username}`;
+  $('#authRoleBadge').hidden = false;
+  $('#deskLogoutBtn').hidden = false;
+  await loadWorkspaceData();
+}
+
+$('#deskLoginForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  await submitLogin($('#authUsername').value.trim(), $('#authPassword').value);
+});
+
+$('#demoAuthButtons')?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-demo-user]');
+  if (!btn) return;
+  $('#authUsername').value = btn.dataset.demoUser;
+  $('#authPassword').value = btn.dataset.demoPass;
+  submitLogin(btn.dataset.demoUser, btn.dataset.demoPass);
+});
+
+$('#deskLogoutBtn')?.addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  currentUser = null;
+  allOrders = [];
+  tickets = [];
+  ticketCases = [];
+  $('#orderCount').textContent = '—';
+  showAuthGate('');
 });
 
 function addMessage(text, who) {
@@ -243,20 +436,20 @@ fetch('/api/health')
   })
   .catch(() => {});
 
-Promise.all([fetch('/api/orders'), fetch('/api/tickets')])
-  .then(async ([o, t]) => {
-    if (!o.ok || !t.ok) throw Error('API unavailable');
-    const orders = await o.json();
-    const queue = await t.json();
-    allOrders = orders.orders || [];
-    initialOrders = allOrders;
-    tickets = queue.tickets || [];
-    ticketCases = queue.cases || [];
-    renderList();
-    renderTicketQueue();
-    if (ticketCases[0]) drawTicketCase(ticketCases[0]);
-    else if (allOrders[0]) drawOrder(allOrders[0].order_id);
+fetch('/api/auth/me')
+  .then(r => (r.ok ? r.json() : { authenticated: false, user: null, demo_enabled: false }))
+  .then(async info => {
+    currentUser = info.user || null;
+    if (info.demo_enabled && $('#demoAuthButtons')) {
+      $('#demoAuthButtons').hidden = false;
+    }
+    if (currentUser) {
+      $('#authRoleBadge').textContent = `${String(currentUser.role || '').toUpperCase()} · ${currentUser.username}`;
+      $('#authRoleBadge').hidden = false;
+      $('#deskLogoutBtn').hidden = false;
+      await loadWorkspaceData();
+    } else {
+      showAuthGate('');
+    }
   })
-  .catch(() => {
-    $('#orderList').innerHTML = '<div class="no-results">Could not load orders. Refresh the page to try again.</div>';
-  });
+  .catch(() => showAuthGate('Could not verify session status.'));

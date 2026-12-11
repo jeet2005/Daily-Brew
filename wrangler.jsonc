@@ -8,5 +8,19 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BREW_BUDDY_LIMITER",
+        "class_name": "BrewBuddyRateLimiterDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BrewBuddyRateLimiterDO"]
+    }
+  ]
 }

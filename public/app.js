@@ -24,12 +24,10 @@ const particles = new BeanParticleSystem(document.getElementById('beanParticleCa
 // Clicking the cup scatters its beans permanently across the whole page and reveals the handwritten discount behind it.
 const homeCupStage = document.getElementById('homeCupStage');
 const homeCup = new HomeBeanCup(document.getElementById('homeCupCanvas'), {
-  onScatter(cx, cy) {
+  onScatter(cx, cy, exportedBeans) {
     homeCupStage?.classList.add('is-revealed');
-    // Burst realistic beans across the whole viewport
-    particles.scatter(cx, cy, 42);
-    particles.scatter(cx - 110, cy + 40, 14);
-    particles.scatter(cx + 110, cy - 30, 14);
+    // Transfer ALL real cup beans directly onto the full-viewport canvas (zero div confinement)
+    particles.spillFullPage(exportedBeans);
   }
 });
 

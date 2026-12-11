@@ -167,23 +167,36 @@ export class HomeBeanCup {
     this.scattered = true;
     this.cv.style.cursor = 'default';
 
+    const rect = this.cv.getBoundingClientRect();
     const cx = this.OX + CX * this.S;
     const cy = this.OY + 230 * this.S;
+    const baseScale = this.L / 68;
 
-    for (const b of this.beans) {
+    // Export every cup bean's exact screen coordinates & size so the spill runs directly on the full-page canvas
+    const exportedBeans = this.beans.map(b => {
       const dx = b.x - cx;
       const dy = b.y - cy;
       const d = Math.hypot(dx, dy) || 1;
-      const speed = (380 + Math.random() * 880) * this.S;
-      b.vx = (dx / d) * speed + (Math.random() - 0.5) * 420 * this.S;
-      b.vy = (dy / d) * speed - (260 + Math.random() * 440) * this.S;
-      b.w = (Math.random() - 0.5) * 26;
-      b.permScattered = true;
-      b.alpha = 1;
-    }
+      const speed = (280 + Math.random() * 760) * Math.max(0.85, this.S);
+      return {
+        x: rect.left + b.x,
+        y: rect.top + b.y,
+        vx: (dx / d) * speed + (Math.random() - 0.5) * 440,
+        vy: (dy / d) * speed - (220 + Math.random() * 480),
+        rot: b.a + Math.PI / 2,
+        rotVel: (Math.random() - 0.5) * 20,
+        scale: baseScale * b.sc,
+        sprite: b.sprite
+      };
+    });
 
-    // Also launch realistic beans across the whole viewport via callback
-    this.onScatter?.(clientX, clientY);
+    // Clear the small cup canvas immediately so beans never spill inside a div box and never return
+    this.beans = [];
+    this.sceneAlpha = 0;
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+
+    this.onScatter?.(clientX, clientY, exportedBeans);
   }
 
   layout() {
@@ -241,8 +254,9 @@ export class HomeBeanCup {
     });
     this.beans.sort((a, b) => a.layer - b.layer || (a.layer === 2 ? Math.random() - 0.5 : a.dy - b.dy));
 
-    this.drawFrame();
-    if (!this.reducedMotion) {
+    if (this.reducedMotion) {
+      this.drawFrame();
+    } else {
       this.loop();
     }
   }
@@ -309,6 +323,7 @@ export class HomeBeanCup {
   }
 
   step(dt, nowSec) {
+    if (this.scattered) return;
     const { S, W, H, ptr } = this;
     const g = 1650 * S;
     const K = 85;
@@ -316,34 +331,7 @@ export class HomeBeanCup {
     const pr = 58 * S;
     const floor = H - 10 * S;
 
-    if (this.scattered) {
-      this.sceneAlpha = Math.max(0, this.sceneAlpha - dt * 1.8);
-    }
-
     for (const b of this.beans) {
-      if (b.permScattered) {
-        // Scattered permanently across page — gravity + floor bounce + settle, NEVER returns to cup
-        b.vy += g * dt;
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        b.a += b.w * dt;
-
-        if (b.y > floor) {
-          b.y = floor;
-          if (Math.abs(b.vy) > 45 * S) {
-            b.vy *= -0.36;
-            b.vx *= 0.82;
-            b.w *= 0.72;
-          } else {
-            b.vy = 0;
-            b.vx *= 0.88;
-            b.w *= 0.8;
-          }
-        }
-        // Fade out gently once settled near floor/sides so the handwritten discount is crystal clear
-        b.alpha = Math.max(0, b.alpha - dt * 0.42);
-        continue;
-      }
 
       const floatY = b.floatAmp ? Math.sin(nowSec * 1.7 + b.phase) * b.floatAmp * S : 0;
       const targetX = b.tx;
@@ -409,7 +397,9 @@ export class HomeBeanCup {
     this.rafId = requestAnimationFrame(() => this.loop());
     if (!this.isVisible) return;
     const nowSec = performance.now() / 1000;
-    for (let i = 0; i < 3; i++) this.step(1 / 180, nowSec);
+    if (!this.scattered) {
+      for (let i = 0; i < 3; i++) this.step(1 / 180, nowSec);
+    }
     this.ptr.vx *= 0.8;
     this.ptr.vy *= 0.8;
     this.drawFrame();

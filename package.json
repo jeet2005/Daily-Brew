@@ -13,6 +13,7 @@
     "bench:mongo": "node scripts/bench-mongo.js",
     "cf:dev": "wrangler dev",
     "cf:check": "wrangler deploy --dry-run",
+    "audit:e2e": "node scripts/audit-playwright.js",
     "test": "node --test"
   },
   "engines": {
@@ -23,6 +24,8 @@
     "mongodb": "^7.10.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.66.0",
     "wrangler": "^4.173.1"
   }
 }
