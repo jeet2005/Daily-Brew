@@ -1,0 +1,24 @@
+{
+  "kicker": "04 · THE DAILY BREW STORY",
+  "headlineLines": ["COFFEE IS A", "LITTLE MOMENT", "OF"],
+  "headlineAccent": "MAGIC.",
+  "lead": "We believe the best cups aren’t rushed through loud espresso bars or hidden behind complicated gear.",
+  "body": "Daily Brew is steeped cold for twelve unhurried hours in small batches—pulling out warm chocolate, caramel, and hazelnut smoothness while leaving harsh bitterness behind. Keep a six-pack in your fridge, pour over ice, and let ordinary afternoons taste a little brighter.",
+  "facts": [
+    { "value": "12h", "label": "SLOW COLD STEEP" },
+    { "value": "150mg", "label": "NATURAL CAFFEINE" },
+    { "value": "7 days", "label": "FRESH IN FRIDGE" }
+  ],
+  "ctaLabel": "EXPLORE OUR COLD BREWS",
+  "image": "/assets/story-roastery.jpg",
+  "imageAlt": "Overhead espresso splash, ceramic cup, and roasted coffee beans on ivory linen paper",
+  "sticker": "SIP SLOW ✳",
+  "finalCta": {
+    "kicker": "ONE LAST POUR",
+    "headlinePrefix": "LIFE HAPPENS.",
+    "headlineAccent": "COFFEE HELPS.",
+    "copy": "Keep a chilled six-pack ready for every bright morning and sudden afternoon.",
+    "primaryLabel": "ORDER COLD BREW",
+    "secondaryLabel": "VISIT SUPPORT DESK"
+  }
+}

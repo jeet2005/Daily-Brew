@@ -10,15 +10,18 @@ const ROLE_PERMISSIONS = {
   customer: new Set(['orders:read_own'])
 };
 
-// Ephemeral per-process fallback secret strictly for non-production local dev when AUTH_SECRET is unset.
-const DEV_EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
+// Lazily initialized inside request handlers (never at module top-level scope, which Cloudflare Workers disallows).
+let devEphemeralSecret = null;
 
 function getSecret(env = {}) {
   if (env.AUTH_SECRET) return String(env.AUTH_SECRET);
   if (env.NODE_ENV === 'production' || env.AUTH_REQUIRE_CONFIG === 'true') {
     throw new Error('AUTH_SECRET is required in production.');
   }
-  return DEV_EPHEMERAL_SECRET;
+  if (!devEphemeralSecret) {
+    devEphemeralSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return devEphemeralSecret;
 }
 
 function constantTimeEqual(a, b) {

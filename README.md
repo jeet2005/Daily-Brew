@@ -29,12 +29,13 @@ npm start
 
 If MongoDB is unconfigured or unreachable, `server.js` logs a fallback notice and serves the same lookups from `data/orders.csv` and `data/tickets.csv`. Set `TODAY=YYYY-MM-DD` in `.env` for deterministic delivery-age flags.
 
-### Cloudflare Workers & Public Rate Limiting
+### Cloudflare Workers, Global Rate Limiting & Auth
 
 The Cloudflare Worker entry point is `src/worker.js`; the Node server remains available via `npm start`. Wrangler serves `public/` as static assets (`ASSETS`) and routes `/api/*` through the Worker first. Product and offer configs are mirrored under `public/data/`.
 
-- **Secrets & config**: For local Worker dev (`npm run cf:dev`), copy `.dev.vars.example` to `.dev.vars` (ignored by Git) with `MONGODB_URI` and `GROQ_API_KEY`. On Cloudflare, configure production secrets with `wrangler secret put MONGODB_URI` and `wrangler secret put GROQ_API_KEY`, and ensure MongoDB Atlas Network Access allows connections from Cloudflare Workers.
-- **Public `/api/brew-buddy` rate limit**: Both `server.js` and `src/worker.js` enforce a per-IP fixed-window limit (`20` requests per `60s` window), returning HTTP `429` with a `Retry-After` header when exceeded.
+- **Secrets & config**: For local Worker dev (`npm run cf:dev`), copy `.dev.vars.example` to `.dev.vars` (ignored by Git) with `MONGODB_URI`, `GROQ_API_KEY`, `AUTH_SECRET`, `SUPPORT_PASSWORD`, and `ADMIN_PASSWORD`. On Cloudflare, configure production secrets with `wrangler secret put MONGODB_URI`, `wrangler secret put GROQ_API_KEY`, and `wrangler secret put AUTH_SECRET`, and ensure MongoDB Atlas Network Access allows connections from Cloudflare Workers.
+- **Global `/api/brew-buddy` rate limit (`Durable Object`)**: `wrangler.jsonc` binds a SQLite-backed Cloudflare Durable Object namespace (`BREW_BUDDY_LIMITER` → `BrewBuddyRateLimiterDO` in `src/do-rate-limiter.js` / `src/worker.js`) keyed by client IP (`ip:<address>`) so the `20` requests / `60s` limit is shared globally across all Cloudflare edge PoPs (returning `429` + `Retry-After` + `X-RateLimit-Scope: durable-object-global`). `server.js` uses the same shared fixed-window threshold locally.
+- **Authentication & RBAC (`src/auth.js`)**: `GET /api/orders`, `GET /api/tickets`, and `PATCH /api/tickets/:id` require a signed HMAC-SHA256 token (`HttpOnly` `db_session` cookie or `Authorization: Bearer`) issued via `POST /api/auth/login`. Roles are `admin`, `support` (full order search + ticket triage), and `customer` (`orders:read_own` scoped strictly to their own phone number, `403 Forbidden` on `/api/tickets`).
 - **Dry-run bundle check**: `npm run cf:check` (`wrangler deploy --dry-run`).
 
 ## Part B: Brew Buddy & Honest Measurements
@@ -68,37 +69,40 @@ Rs per 1,000 questions =
 2. Adding BM25 retrieval (`top 3` KB entries, forcing `kb-003` on health queries) + deterministic zero-LLM handoffs (`6/15` skipped) alone cuts cost by **~4.9×** (`₹44.40 → ₹9.05`) and drops LLM latency to `0.595s` (`0.357s` overall).
 3. Combining both achieves the full **~10.5×** cost reduction (`₹44.40 → ₹4.24`).
 
-Raw outputs are saved in `eval/results_baseline.json`, `eval/results_baseline_20b.json`, `eval/results_retrieval_120b.json`, and `eval/results_mine.json`, with the manual scoring sheet in `eval/scoring.csv`.
+Raw outputs are saved in `eval/results_baseline.json`, `eval/results_baseline_20b.json`, `eval/results_retrieval_120b.json`, and `eval/results_mine.json`. Manual quality scoring (`good`/`bad`) in `eval/scoring.csv` is left blank for human evaluation (`AGENTS.md`).
 
-## Part A: Interactive Storefront & Offer Template
+- **Prompt & retrieval tuning (post-benchmark fix)**: Following observed Hindi/Hinglish drift on English queries in the earlier baseline/mine outputs (`eval/scoring.csv` rows 2, 5, 7), `src/brew-buddy.js` and `baseline.py` now emit explicit `Response Language: English ONLY ... do NOT use Hindi, Hinglish, or Devanagari script` directives on English queries, `Hinglish ONLY (Latin script)` on Hinglish queries, omit Hinglish alias strings from `loadAll()`, and include bean-storage aliases in `kb-001` (`scripts/sync-kb.js`) so `"How should I store coffee beans?"` ranks `kb-001` #1. Run `npm run compare` / `npm run ablation` to measure fresh live provider outputs.
 
-- **Product & Offer Data**: `data/products.json` and `data/offers.json` (mirrored to `public/data/`) drive the menu cards (`Daily Brew Classic Cold Brew` ₹540 / MRP ₹600 and `Daily Brew Hazelnut Cold Brew` ₹570) and the `BREW15` offer banner through one shared template (`public/js/interactive-menu.js`).
-- **Date-Window Semantics**: Offer timestamps with numeric UTC offsets are compared directly (start inclusive, end exclusive). Preview any timestamp with `/?now=2026-12-10T23:59:00%2B05:30`; boundary behavior is covered by `node --test`.
-- **Interactive Experience**: Separate edge-to-edge coffee-bean pour & `DAILY-BREW` carving intro (`public/js/intro-experience.js`), physics-driven bean coffee cup hero (`public/js/home-cup.js`), pooled click physics (`public/js/bean-particles.js`), Brew Buddy mascot (`public/js/coffee-mascot.js`), and responsive mobile support (`375px+` and `prefers-reduced-motion`).
-- **Safe Live Rollout**: Deploy to a preview Worker/staging URL first, verify offer start/end instants and mobile sticky add-to-cup flow, gate promotional banners behind config dates/feature flags for instant rollback, and monitor `/api/health` and `/api/brew-buddy` `429`/`502` rates before ramping traffic.
+## Part A: Interactive Storefront, Checkout & Section JSONs
 
-## Part C: Support Order Desk & 1-Lakh Scaling
+- **1 JSON per Website Section & Shared Product Template**: Each storefront section is driven by its own JSON config under `data/` (mirrored to `public/data/` for Cloudflare static assets): `hero.json`, `offers.json`, `products.json`, and `story.json`. Inside `products.json`, one shared `renderCard()` template in `public/js/interactive-menu.js` renders both `Daily Brew Classic Cold Brew` (`200 ml × 6 pack`, ₹540 / MRP ₹600) and `Daily Brew Hazelnut Cold Brew` (`200 ml × 6 pack`, ₹570 / MRP ₹630) with price, MRP, description, 3 benefits, ingredients, how to serve, 4 interactive FAQs, and customer reviews.
+- **Date-Window Banner & Server-Enforced Checkout (`BREW15`)**: `data/offers.json` (mirrored to `public/data/offers.json`) controls the offer banner with start-inclusive / end-exclusive UTC-offset windows (`/?now=2026-12-10T23:59:00%2B05:30` preview supported). Submitting the cart checkout form calls `POST /api/checkout` (`src/checkout.js`), which computes totals strictly from authoritative product JSON, enforces active `BREW15` dates and one-use-per-customer redemption (`409 Conflict` on reuse), and persists orders to MongoDB or the in-memory runtime order list.
+- **Interactive Experience & Mobile-First (`375px`)**: Dedicated full-screen roasted-bean pour & `DAILY-BREW` carving intro (`public/js/intro-experience.js`), bean coffee cup hero (`public/js/home-cup.js`) that hides the handwritten `BREW15` SVG completely until clicked and spills all cup beans across the full viewport canvas (`public/js/bean-particles.js`), floating Brew Buddy chatbot (`public/js/coffee-mascot.js`), and tested `375px` mobile layout with zero horizontal overflow.
+- **Safe Live Storefront Rollout**:
+  1. **Preview & dry-run**: Bundle-check with `npm run cf:check` and deploy to a Cloudflare Worker preview URL first (`wrangler deploy --env preview`) without routing production traffic.
+  2. **Automated pre-release gate**: Run `npm test` and `npm run audit:e2e` across desktop (`1440px`) and mobile (`375px`), plus boundary checks (`/?now=<start>` and `/?now=<end>`) and server checkout tests (`POST /api/checkout` with valid, expired, and reused promo codes).
+  3. **Feature flags & instant rollback**: Gate promotional banners and codes strictly via `offers.json` start/end dates (or toggle active dates/env flags to expire immediately without code changes), monitor `/api/health`, `4xx`/`5xx`, and `429` rates on Cloudflare, and roll back instantaneously via `wrangler rollback` if any regression appears.
 
-- **Dataset & Search**: `data/orders.csv` contains 1,000 synthetic rows preserving the 4 sample orders; `data/tickets.csv` contains 40 tickets. Searches normalize Indian phone numbers (`+91`, leading `0`, punctuation), order IDs, AWBs, customer names, and pincodes, returning newest-first customer order history.
-- **Ticket Triage**: Open tickets pair with the customer's latest order, highlight `Shipped over 7 days` and `Multiple open tickets` flags relative to `TODAY`, and generate editable status-based reply drafts (never sent automatically).
-- **Would search stay fast at 1 lakh orders?** Yes, via indexed MongoDB lookups on `orders` (`order_id` unique, `awb` sparse, `{customer_phone: 1, created_at: -1}`) and `tickets` (`ticket_id` unique, `{customer_phone: 1, status: 1, created_at: -1}`). On a 100,000-order Atlas sample (`npm run bench:mongo`, temporary collection dropped afterward), MongoDB reported `IXSCAN` latencies of `2 ms` (phone), `1 ms` (order ID), and `3 ms` (AWB).
+## Part C: Support Order Desk, Pagination & 1-Lakh Scaling
+
+- **Dataset, Search & RBAC**: `data/orders.csv` contains 1,000 synthetic rows preserving the 4 sample orders; `data/tickets.csv` contains 40 tickets. Authenticated `support` / `admin` sessions search by normalized phone numbers (`+91`, leading `0`, punctuation), order IDs, AWBs, customer names, and pincodes.
+- **Cursor Pagination**: `GET /api/orders` and `GET /api/tickets` use deterministic `(created_at DESC, id DESC)` keyset cursor pagination (`limit` clamped `1..100`, opaque base64url `cursor` returning `page.next_cursor` and `page.has_more`) backed by compound indexes in `src/mongo.js` (`{created_at: -1, order_id: -1}` and `{status: 1, created_at: -1, ticket_id: -1}`).
+- **Ticket Triage**: Open tickets pair with the customer's latest order, highlight `Shipped over 7 days` and `Multiple open tickets` flags relative to `TODAY`, generate editable status-based reply drafts (never sent automatically), and allow support staff to toggle `open`/`resolved` status via `PATCH /api/tickets/:id`.
+- **Would search stay fast at 1 lakh orders?** Yes, via indexed MongoDB lookups on `orders` (`order_id` unique, `awb` sparse, `{customer_phone: 1, created_at: -1}`, `{created_at: -1, order_id: -1}`) and `tickets` (`ticket_id` unique, `{customer_phone: 1, status: 1, created_at: -1}`). On a 100,000-order Atlas sample (`npm run bench:mongo`, temporary collection dropped afterward), MongoDB reported `IXSCAN` latencies of `2 ms` (phone), `1 ms` (order ID), and `3 ms` (AWB).
 
 ## UAE / Dubai Expansion
 
 To launch in the UAE without duplicating the codebase, extract country-specific copy, currency (`AED`), delivery SLAs, courier mappings, tax/return policies, support hours, and store timezone (`Asia/Dubai`) into locale config files (`config/locales/in.json`, `config/locales/ae.json`) keyed by domain/locale, add bilingual English + Arabic KB entries with `dir="rtl"` styling for Arabic UI, and enforce offer start/end timestamps in the configured store timezone.
 
-## What I Would Do Next
-
-1. Complete the manual quality scoring in `eval/scoring.csv` and tune retrieval/language-matching prompts (fixing observed Hindi/Hinglish drift on English queries in both models).
-2. Add server-side checkout & order creation with server-enforced `BREW15` offer validation, plus authentication/RBAC and cursor pagination on `/api/orders` and `/api/tickets`.
-3. Move `/api/brew-buddy` rate limiting from per-isolate memory to Cloudflare Rate Limiting / Durable Objects so limits hold globally across edge PoPs.
-4. Run automated Playwright cross-browser, accessibility, and screen-reader audits across desktop and mobile viewports.
-
-## Checks
+## Verification & Checks
 
 ```powershell
-npm test         # Automated Node unit tests (15/15)
-npm run cf:check # Cloudflare Worker dry-run bundle check
-npm run compare  # Re-run live Baseline vs Mine comparison
-npm run ablation # Re-run live 20b/120b ablation comparison
+npm test           # Automated Node unit & integration tests (20/20 passing)
+npm run cf:check   # Cloudflare Worker dry-run bundle + Durable Object binding check
+npm run audit:e2e  # Playwright cross-browser (Chrome, Firefox & WebKit), desktop (1440px) & mobile (375px), Axe WCAG 2.1 AA & ARIA audit
+npm run compare    # Re-run live Groq Baseline vs Mine comparison
+npm run ablation   # Re-run live Groq 20b/120b ablation comparison
 ```
+
+- **Playwright audit coverage**: Ran across Chrome `158.0.8127.109`, Firefox `162.0`, and WebKit `27.2` on desktop (`1440×900`) and mobile (`375×812`) viewports (`6` runs total), verifying `0` Axe WCAG 2.1 AA violations, labeled ARIA landmarks/controls, `0px` horizontal overflow, pre-spill hidden offer SVG, full-page bean spill, server-enforced `BREW15` checkout, RBAC `401`/`403` isolation, and cursor pagination (`25 → 50`).
+- **Remaining candidate task**: Complete manual `good`/`bad` grading in `eval/scoring.csv` (and record final scores alongside your Loom walkthrough & `AI_NOTES.md`).

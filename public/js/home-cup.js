@@ -143,12 +143,17 @@ export class HomeBeanCup {
     this.cv.addEventListener('pointermove', (e) => { pos(e); this.ptr.on = true; });
     this.cv.addEventListener('pointerleave', () => { this.ptr.on = false; });
 
-    // Click on the cup scatters all beans permanently across the page & reveals the discount behind
-    this.cv.addEventListener('pointerdown', (e) => {
-      pos(e);
+    // Click/tap on the cup scatters all beans permanently across the page & reveals the discount behind
+    const triggerScatter = (e) => {
       if (this.scattered) return;
-      this.scatterPermanently(e.clientX, e.clientY);
-    });
+      pos(e);
+      const r = this.cv.getBoundingClientRect();
+      const cx = e.clientX || (r.left + r.width / 2);
+      const cy = e.clientY || (r.top + r.height / 2);
+      this.scatterPermanently(cx, cy);
+    };
+    this.cv.addEventListener('pointerdown', triggerScatter);
+    this.cv.addEventListener('click', triggerScatter);
 
     this.cv.addEventListener('pointerup', (e) => {
       if (e.pointerType !== 'mouse') this.ptr.on = false;

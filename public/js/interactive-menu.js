@@ -88,7 +88,7 @@ export class InteractiveMenu {
     const faqs = Array.isArray(product.faqs) ? product.faqs : [];
     const reviews = Array.isArray(product.reviewsPreview) ? product.reviewsPreview : [];
 
-    return `<article class="menu-card ${hazelnut ? 'menu-card--hazelnut' : 'menu-card--classic'}" data-source-json="${safe(product.sourceFile || `${product.id}.json`)}">
+    return `<article class="menu-card ${hazelnut ? 'menu-card--hazelnut' : 'menu-card--classic'}">
       <button class="menu-card-art" type="button" data-product="${safe(product.id)}" aria-label="Open ${safe(product.name)} details">
         <div class="art-paper-back" aria-hidden="true"></div>
         <svg class="art-ring-svg" viewBox="0 0 200 200" aria-hidden="true">
@@ -140,7 +140,7 @@ export class InteractiveMenu {
         </div>` : ''}
 
         <div class="menu-card-actions">
-          <span class="menu-card-size">${safe(product.size || '')} <em>${safe(product.sourceFile || `${product.id}.json`)}</em></span>
+          <span class="menu-card-size">${safe(product.size || '')}${offer ? ` <em>${safe(offer.code)}</em>` : ''}</span>
           <button class="tactile-btn tactile-btn--espresso" type="button" data-add="${safe(product.id)}" aria-label="Add ${safe(product.name)} to cart">
             ADD TO CUP <span>+</span>
           </button>
@@ -402,24 +402,76 @@ export class InteractiveMenu {
     this.updateBag();
   }
 
+  hydrateSectionContent({ hero, menuSection, story }) {
+    if (hero) {
+      const kickerEl = document.querySelector('#home .kicker-row .tactile-kicker');
+      if (kickerEl && hero.kicker) kickerEl.innerHTML = `<i class="lime-dot"></i> ${safe(hero.kicker)}`;
+      const h1El = document.getElementById('homeTitle');
+      if (h1El && Array.isArray(hero.headlineLines)) {
+        h1El.innerHTML = `${hero.headlineLines.map(safe).join('<br>')}<br><em>${safe(hero.headlineAccent || '')}</em>`;
+      }
+      const pEl = document.querySelector('#home .home-hero-copy > p');
+      if (pEl && hero.subcopy) pEl.textContent = hero.subcopy;
+      const ctaEl = document.querySelector('#home .hero-pill-primary');
+      if (ctaEl && hero.primaryCta) ctaEl.innerHTML = `${safe(hero.primaryCta)} <span aria-hidden="true">→</span>`;
+      const replayEl = document.getElementById('replayIntroBtn');
+      if (replayEl && hero.replayCta) replayEl.innerHTML = `<span class="play-badge" aria-hidden="true">▶</span> ${safe(hero.replayCta)}`;
+    }
+
+    if (menuSection) {
+      const kickerEl = document.querySelector('#shop .menu-heading .tactile-kicker');
+      if (kickerEl && menuSection.kicker) kickerEl.textContent = menuSection.kicker;
+      const h2El = document.getElementById('menuTitle');
+      if (h2El && menuSection.headlinePrefix) {
+        h2El.innerHTML = `${safe(menuSection.headlinePrefix)}<br><em>${safe(menuSection.headlineAccent || '')}</em>`;
+      }
+      const descEl = document.querySelector('#shop .menu-heading > p');
+      if (descEl && menuSection.description) descEl.textContent = menuSection.description;
+      const footSpans = document.querySelectorAll('#shop .menu-footnote span');
+      if (footSpans[0] && menuSection.footnoteLeft) footSpans[0].textContent = menuSection.footnoteLeft;
+      if (footSpans[1] && menuSection.footnoteRight) footSpans[1].textContent = menuSection.footnoteRight;
+    }
+
+    if (story) {
+      const kickerEl = document.querySelector('#story .story-copy .tactile-kicker');
+      if (kickerEl && story.kicker) kickerEl.textContent = story.kicker;
+      const h2El = document.getElementById('storyTitle');
+      if (h2El && Array.isArray(story.headlineLines)) {
+        h2El.innerHTML = `${story.headlineLines.map(safe).join('<br>')} <em>${safe(story.headlineAccent || '')}</em>`;
+      }
+      const leadEl = document.querySelector('#story .story-lead');
+      if (leadEl && story.lead) leadEl.textContent = story.lead;
+      const bodyEl = document.querySelector('#story .story-copy > p:not(.story-lead)');
+      if (bodyEl && story.body) bodyEl.textContent = story.body;
+      const factsEl = document.querySelector('#story .story-facts');
+      if (factsEl && Array.isArray(story.facts)) {
+        factsEl.innerHTML = story.facts.map(f => `<div><b>${safe(f.value)}</b><span>${safe(f.label)}</span></div>`).join('');
+      }
+      const stickerEl = document.querySelector('#story .story-sticker');
+      if (stickerEl && story.sticker) stickerEl.textContent = story.sticker;
+    }
+  }
+
   async load() {
     try {
-      const [classicRes, hazelnutRes, offerRes] = await Promise.all([
-        fetch('/data/products/classic-cold-brew.json'),
-        fetch('/data/products/hazelnut-cold-brew.json'),
-        fetch('/data/offers.json')
+      const [productRes, offerRes, heroRes, storyRes] = await Promise.all([
+        fetch('/data/products.json'),
+        fetch('/data/offers.json'),
+        fetch('/data/hero.json').catch(() => null),
+        fetch('/data/story.json').catch(() => null)
       ]);
-      if (!offerRes.ok) throw new Error('Offers unavailable');
-      const offerData = await offerRes.json();
+      if (!productRes.ok || !offerRes.ok) throw new Error('Menu unavailable');
+      const [productData, offerData] = await Promise.all([productRes.json(), offerRes.json()]);
+      const heroData = heroRes && heroRes.ok ? await heroRes.json() : null;
+      const storyData = storyRes && storyRes.ok ? await storyRes.json() : null;
 
-      if (classicRes.ok && hazelnutRes.ok) {
-        this.products = [await classicRes.json(), await hazelnutRes.json()];
-      } else {
-        const productRes = await fetch('/data/products.json');
-        if (!productRes.ok) throw new Error('Menu unavailable');
-        this.products = (await productRes.json()).products || [];
-      }
+      this.hydrateSectionContent({
+        hero: heroData,
+        menuSection: productData.section || null,
+        story: storyData
+      });
 
+      this.products = productData.products || [];
       this.offers = offerData.offers || [];
 
       const currentOffer = this.offers.find(

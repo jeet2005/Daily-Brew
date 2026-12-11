@@ -4,6 +4,7 @@ const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&am
 let allOrders = [];
 let ordersPage = { has_more: false, next_cursor: null, total: 0 };
 let activeQuery = '';
+let searchDebounce = null;
 let tickets = [];
 let ticketCases = [];
 let ticketsPage = { has_more: false, next_cursor: null, total: 0 };
@@ -25,18 +26,19 @@ function flagsFor(order) {
   return Array.isArray(order.flags) ? order.flags : [];
 }
 
-function renderList(query = activeQuery) {
+function renderList(query = activeQuery, { serverFiltered = false } = {}) {
   const term = query.trim().toLowerCase();
   const normalizedPhone = term.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
-  const rows = allOrders
-    .filter(o => {
-      if (!term) return true;
-      if (normalizedPhone.length >= 6 && String(o.customer_phone || '').includes(normalizedPhone)) return true;
-      return ['order_id', 'customer_phone', 'customer_name', 'awb', 'pincode', 'items'].some(k =>
-        String(o[k] || '').toLowerCase().includes(term)
-      );
-    })
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const rows = (serverFiltered
+    ? [...allOrders]
+    : allOrders.filter(o => {
+        if (!term) return true;
+        if (normalizedPhone.length >= 6 && String(o.customer_phone || '').includes(normalizedPhone)) return true;
+        return ['order_id', 'customer_phone', 'customer_name', 'awb', 'pincode', 'items'].some(k =>
+          String(o[k] || '').toLowerCase().includes(term)
+        );
+      })
+  ).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   $('#orderList').innerHTML = rows.length
     ? rows
@@ -166,7 +168,7 @@ function drawTicketCase(ticketCase) {
   }
 
   $('#orderList').dataset.selected = order.order_id;
-  renderList($('#orderQuery').value);
+  renderList($('#orderQuery').value, { serverFiltered: Boolean(activeQuery) });
 
   const late = (ticketCase.flags || []).some(f => f === 'Shipped over 7 days');
   const tags = (ticketCase.flags || [])
@@ -226,7 +228,7 @@ async function fetchOrdersPage({ query = activeQuery, cursor = null, append = fa
   if (Array.isArray(data.orders)) {
     allOrders = append ? [...allOrders, ...data.orders] : data.orders;
     ordersPage = data.page || { has_more: false, next_cursor: null, total: allOrders.length };
-    renderList(query);
+    renderList(query, { serverFiltered: Boolean(query) });
   }
 }
 
@@ -307,6 +309,7 @@ async function loadWorkspaceData() {
 
 $('#searchForm').addEventListener('submit', e => {
   e.preventDefault();
+  clearTimeout(searchDebounce);
   activeQuery = $('#orderQuery').value.trim();
   ordersPage = { has_more: false, next_cursor: null, total: ordersPage.total };
   fetchOrdersPage({ query: activeQuery, cursor: null, append: false });
@@ -314,12 +317,12 @@ $('#searchForm').addEventListener('submit', e => {
 
 $('#orderQuery').addEventListener('input', () => {
   const q = $('#orderQuery').value.trim();
-  if (!q && activeQuery) {
-    activeQuery = '';
-    fetchOrdersPage({ query: '', cursor: null, append: false });
-    return;
-  }
-  renderList(q);
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    activeQuery = q;
+    ordersPage = { has_more: false, next_cursor: null, total: ordersPage.total };
+    fetchOrdersPage({ query: activeQuery, cursor: null, append: false });
+  }, 180);
 });
 
 $('#loadMoreOrdersBtn')?.addEventListener('click', () => {

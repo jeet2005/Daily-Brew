@@ -205,6 +205,24 @@ async function auditBrowserViewport(browser, browserName, baseUrl, viewport, pho
   await page.click('#loadMoreOrdersBtn');
   await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 50, null, { timeout: 10_000 });
 
+  // Verify Part C order lookup by order ID, AWB, and normalized phone all return customer's full newest-first history (DB10231 + DB10233)
+  for (const term of ['DB10231', 'DL883201', '+91 98765-00011']) {
+    await page.fill('#orderQuery', term);
+    await page.click('#searchForm button[type="submit"]');
+    await page.waitForFunction(() => {
+      const rows = [...document.querySelectorAll('#orderList .order-row')];
+      return rows.length === 2 && rows[0].dataset.order === 'DB10231' && rows[1].dataset.order === 'DB10233';
+    }, null, { timeout: 10_000 });
+  }
+  await page.locator('#orderList .order-row').first().click();
+  await page.fill('#suggestedReply', 'Edited reply ready for human send.');
+  assert.equal(await page.inputValue('#suggestedReply'), 'Edited reply ready for human send.');
+
+  // Reset search before accessibility snapshot
+  await page.fill('#orderQuery', '');
+  await page.click('#searchForm button[type="submit"]');
+  await page.waitForFunction(() => document.querySelectorAll('#orderList .order-row').length === 25, null, { timeout: 10_000 });
+
   srResults.push(await runScreenReaderAudit(page, `${browserName}/${viewport.name} support-desk`));
   axeResults.push(await runAxeAudit(page, `${browserName}/${viewport.name} support-desk`));
 

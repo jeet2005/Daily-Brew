@@ -241,11 +241,11 @@ function createRequestHandler({ env = process.env, maxBuddyRequests = 20, buddyW
       return send(res, 200, { ticket: updated });
     }
 
-    if (req.method === 'GET' && ['/data/products.json', '/data/offers.json', '/data/products/classic-cold-brew.json', '/data/products/hazelnut-cold-brew.json'].includes(url.pathname)) {
+    if (req.method === 'GET' && ['/data/products.json', '/data/offers.json', '/data/hero.json', '/data/story.json'].includes(url.pathname)) {
       try {
         return send(res, 200, JSON.parse(fs.readFileSync(path.join(__dirname, url.pathname.slice(1)), 'utf8')));
       } catch {
-        return send(res, 500, { error: 'Product configuration is unavailable.' });
+        return send(res, 500, { error: 'Section configuration is unavailable.' });
       }
     }
 
