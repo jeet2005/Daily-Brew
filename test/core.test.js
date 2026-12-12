@@ -53,3 +53,23 @@ test('Brew Buddy handles conversational chat and website info warmly outside str
   assert.match(siteSeen[0].content,/greet customers naturally|website highlights/i);
   assert.match(siteSeen[1].content,/\/ai-logs/i);
 });
+test('held-out edge cases catch Hinglish complaints, reinforce Hinglish language lock, and forbid unverified claims',async()=>{
+  let called=0;
+  const angryHinglish=await answer('Tum log chor ho, paisa le liya aur kuch nahi bheja!!',{
+    call:async()=>{called++;throw Error('should not call LLM on Hinglish angry complaint');}
+  });
+  assert.equal(called,0);
+  assert.equal(angryHinglish.route,'empathetic-support-handoff');
+  assert.match(angryHinglish.answer,/order number/i);
+  assert.match(angryHinglish.answer,/support@dailybrew\.com/i);
+
+  let seen=null;
+  await answer('Ye pack khulne ke baad kitne din tak theek rahega?',{
+    call:async({messages})=>{seen=messages;return{answer:'Ise fridge mein 2-6°C par rakhein aur 7 din mein finish karein.',input_tokens:10,output_tokens:12};}
+  });
+  assert.match(seen[1].content,/Romanized Hinglish/i);
+  assert.match(seen[0].content,/cool spot/i);
+  assert.match(seen[0].content,/pin code/i);
+  assert.match(seen[0].content,/vegan/i);
+  assert.match(seen[0].content,/taste/i);
+});

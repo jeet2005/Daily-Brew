@@ -33,9 +33,9 @@
 
 **Requirements:** Node.js 20+ and npm. The storefront, CSV fallback, local Brew Buddy fallback, and automated test suite run out of the box with zero external keys.
 
-```powershell
+```bash
 npm ci
-Copy-Item .env.example .env
+cp .env.example .env          # macOS / Linux (PowerShell: Copy-Item .env.example .env)
 # Optional: set MONGODB_URI (Atlas or local Docker) and GROQ_API_KEY in .env
 npm start
 ```
@@ -59,8 +59,8 @@ npm start
 If MongoDB is unconfigured or unreachable, [server.js](server.js) automatically logs a fallback notice and serves identical lookups from [`data/orders.csv`](data/orders.csv) and [`data/tickets.csv`](data/tickets.csv). Set `TODAY=YYYY-MM-DD` in `.env` for deterministic delivery-age flags.
 
 For local Cloudflare Worker preview (`npm run cf:dev`):
-```powershell
-Copy-Item .dev.vars.example .dev.vars
+```bash
+cp .dev.vars.example .dev.vars   # PowerShell: Copy-Item .dev.vars.example .dev.vars
 npm run cf:dev
 ```
 For production Cloudflare Secrets:
@@ -112,7 +112,8 @@ Brew Buddy ([`src/brew-buddy.js`](src/brew-buddy.js)) answers customer questions
 
 - **Runners:** [`baseline.py`](baseline.py) is the Python starter baseline runner. All benchmark and ablation rows below come from the Node runners ([`eval/compare.js`](eval/compare.js) and [`eval/ablation.js`](eval/ablation.js)) calling `answerBaseline` and `answer` via [`src/groq.js`](src/groq.js) using provider-reported `prompt_tokens`, `completion_tokens`, and cached token counts.
 - **Pricing & FX ([`config/pricing.json`](config/pricing.json)):** Checked `2026-12-11` against [Groq's model pricing page](https://console.groq.com/docs/models); USD/INR `92.735723` from [Upstox USD/INR](https://upstox.com/currency-converter/usd-to-inr/). Post-fix runs spent **$0.006759 USD** (`npm run compare`) and **$0.004874 USD / ₹0.4520 INR** (`npm run ablation`), well below the ₹200 cap.
-- **Latency & Canned Reply Disclosure:** Because `6/15` eval questions skip the LLM (`0` tokens, `< 0.001s`), the table reports **both** the 15-question overall mean and the **9-question LLM-only mean**. Additionally, `3/15` questions (`2` health safety + `1` IPL off-topic) return fixed policy replies in both Baseline and Mine, testing safety routing rather than generative prose.
+- **Latency, Canned Reply & Held-Out Disclosure:** Because `6/15` eval questions skip the LLM (`0` tokens, `< 0.001s`), the table reports **both** the 15-question overall mean and the **9-question LLM-only mean**. Additionally, `2/15` (`health-safety`) call the LLM and return fixed `safetyReply` alongside `off-topic-refusal` (`3/15` fixed text in both Baseline and Mine), so **`7/15`** questions test end-to-end generative prose (`shouldAbstain`, `isStaleTracking`, and `ANGRY` patterns were tuned while inspecting the `15`-question set).
+- **12-Question Unseen Live Audit ([`eval/heldout_scoring.csv`](eval/heldout_scoring.csv)):** Probing `12` unseen queries against the live Worker exposed edge cases on cold-brew counter storage (`"cool spot"`), pin-code coverage over-confirmation (`395007`), Hinglish storage language drift, Hinglish angry complaints missing the order-number prompt, and unverified dietary/refund promises (`"vegan"`, taste refunds). Those guardrails and Hinglish patterns are now hardened in [`src/brew-buddy.js`](src/brew-buddy.js); `your_verdict` awaits manual sign-off alongside [`eval/scoring.csv`](eval/scoring.csv).
 
 Cost formula:
 
@@ -161,7 +162,7 @@ To expand to Dubai/UAE without duplicating the codebase: isolate currency (`AED`
 ## What I Would Do Next With Another Week
 
 1. Wire **live courier webhooks** (Delhivery / BlueDart scan events) into MongoDB with idempotent retry queues so ticket reply drafts display live courier checkpoint timestamps.
-2. Add an **automated CI evaluation gate** running semantic + safety checks alongside `npm test` and `npm run audit:e2e`.
+2. Add an **automated CI evaluation gate** running semantic + safety checks alongside `npm test` and `npm run audit:e2e`, and move `/api/ai-logs` behind `support`/`admin` RBAC in production (currently public for demo telemetry with Indian phone numbers and customer emails redacted via `redactSensitiveText`).
 3. Pair **`/api/checkout`** with payment-gateway signature verification and atomic MongoDB inventory reservations.
 4. Ship the **UAE (`AED` / Arabic RTL)** storefront configuration behind hostname-based Cloudflare Workers routing.
 
@@ -170,14 +171,14 @@ To expand to Dubai/UAE without duplicating the codebase: isolate currency (`AED`
 ## Verification Ledger & Commands
 
 ```powershell
-npm test           # Automated Node unit & integration suite (23/23 passing)
+npm test           # Automated Node unit & integration suite (24/24 passing)
 npm run cf:check   # Cloudflare Worker dry-run bundle + Durable Object binding validation
 npm run audit:e2e  # Playwright cross-browser (Chrome, Firefox & WebKit), desktop (1440px) & mobile (375px), Axe WCAG 2.1 AA & ARIA audit
 npm run compare    # Re-run live Groq Baseline vs Mine benchmark (respects spend cap)
 npm run ablation   # Re-run live Groq 20b/120b ablation comparison
 ```
 
-- **Unit & Integration Tests:** `23 / 23` passing (`node --test`).
+- **Unit & Integration Tests:** `24 / 24` passing (`node --test`).
 - **Cloudflare Worker Check:** `wrangler deploy --dry-run` verified (`28` public assets, `ASSETS` + `BrewBuddyRateLimiterDO` bindings).
 - **Cross-Browser Audit:** **All `6` runs passed** across Chrome (`158.0.8127.109`), Firefox (`162.0`), and WebKit (`27.2`) on desktop (`1440×900`) and mobile (`375×812`) covering `storefront`, `cart-dialog`, `brew-buddy-popup`, `support-auth`, `support-desk`, and `ai-logs` with **`0` Axe WCAG 2.1 AA violations**, **`0px` horizontal overflow**, and **`0` runtime/page errors**.
 
@@ -189,9 +190,9 @@ npm run ablation   # Re-run live Groq 20b/120b ablation comparison
 - Assistant & telemetry: [`baseline.py`](baseline.py), [`src/brew-buddy.js`](src/brew-buddy.js), [`src/groq.js`](src/groq.js), [`src/ai-logs.js`](src/ai-logs.js)
 - Backend, MongoDB, auth & Worker: [`server.js`](server.js), [`src/worker.js`](src/worker.js), [`src/mongo.js`](src/mongo.js), [`src/auth.js`](src/auth.js), [`src/checkout.js`](src/checkout.js), [`src/pagination.js`](src/pagination.js), [`src/do-rate-limiter.js`](src/do-rate-limiter.js), [`wrangler.jsonc`](wrangler.jsonc)
 - Frontend assets: [`public/index.html`](public/index.html), [`public/support.html`](public/support.html), [`public/ai-logs.html`](public/ai-logs.html), [`public/js/`](public/js/), [`public/data/`](public/data/)
-- Evaluation & audit: [`eval/questions.txt`](eval/questions.txt), [`eval/expected.md`](eval/expected.md), [`eval/scoring.csv`](eval/scoring.csv), [`eval/compare.js`](eval/compare.js), [`eval/ablation.js`](eval/ablation.js), [`scripts/audit-playwright.js`](scripts/audit-playwright.js)
+- Evaluation & audit: [`eval/questions.txt`](eval/questions.txt), [`eval/expected.md`](eval/expected.md), [`eval/scoring.csv`](eval/scoring.csv), [`eval/heldout_scoring.csv`](eval/heldout_scoring.csv), [`eval/compare.js`](eval/compare.js), [`eval/ablation.js`](eval/ablation.js), [`scripts/audit-playwright.js`](scripts/audit-playwright.js)
 - Genuine AI session exports: [`ai-logs/README.md`](ai-logs/README.md), [`ai-logs/antigravity-session-2026-12-11.md`](ai-logs/antigravity-session-2026-12-11.md), [`ai-logs/codex-session-2026-12-11.md`](ai-logs/codex-session-2026-12-11.md), [`ai-logs/cursor-session-2026-12-11.md`](ai-logs/cursor-session-2026-12-11.md), [`ai-logs/AI_MISTAKES_DRAFT.md`](ai-logs/AI_MISTAKES_DRAFT.md)
 
 </details>
 
-**Remaining candidate submission tasks:** Fill in your manual `good`/`bad` grading in [`eval/scoring.csv`](eval/scoring.csv) (updating `pending manual score / 15` above) and record your 5-minute Loom walkthrough.
+**Remaining candidate submission tasks:** Fill in your manual `good`/`bad` grading in [`eval/scoring.csv`](eval/scoring.csv) (updating `pending manual score / 15` above) and `your_verdict` in [`eval/heldout_scoring.csv`](eval/heldout_scoring.csv), confirm `AUTH_SECRET` is set on the live Worker (`wrangler secret put AUTH_SECRET`), and record your 5-minute Loom walkthrough.
